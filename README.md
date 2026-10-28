@@ -5,6 +5,16 @@ Lo puoi vedere qui:
 produzione: https://unipisa.github.io/dm-monitor/
 test: https://unipisa.github.io/dm-monitor/?test
 
+La pagina delle lauree interroga CAPS per la data corrente nel fuso Europe/Rome
+e compare nella rotazione solo se ci sono discussioni programmate, con priorità 2
+dalle 07:00 alle 20:00 e 0,5 prima e dopo (sempre nel fuso Europe/Rome). Il controllo
+parte dal ciclo principale, al massimo ogni cinque minuti e al cambio di giorno;
+il titolo riporta automaticamente la data e usa il nome fornito da CAPS, se presente.
+In attesa del formato definitivo dell’API (Unipisa/caps#192), sono supportati i
+campi opzionali `title` o `name` nella risposta, oppure `sessions[].name` per più
+sessioni; altrimenti si usa “Appello di laurea”. In modalità test, se il calendario è
+vuoto o non disponibile, vengono mostrati dati di esempio.
+
 ## Development
 
 ```

@@ -43,14 +43,70 @@ const example_data = [
 ]
 
 export class LaureePage {
-	constructor({ start, end, test, title, data, url}) {
+	constructor({ test = false } = {}) {
 		this.test = test
-		this.title = title || data?.title || "Appello di laurea" 
-		this.data = data || example_data
-		this.start_moment = moment.tz(start, "Europe/Rome").unix()
-        this.end_moment = moment.tz(end, "Europe/Rome").unix()
+		this.title = "Appello di laurea"
+		this.data = test ? example_data : []
 		this.div = null
-		this.url = url
+		this.day = null
+		this.loadingDay = null
+		this.nextRefresh = 0
+	}
+
+	updateTitle(day, { title, name, sessions } = {}) {
+		const names = [title, name].filter(value => typeof value === 'string' && value.trim()).slice(0, 1)
+		if (names.length === 0 && Array.isArray(sessions)) {
+			names.push(...sessions.map(session => session?.name)
+				.filter(value => typeof value === 'string' && value.trim()))
+		}
+		const label = [...new Set(names.map(value => value.trim()))].join(' / ') || 'Appello di laurea'
+		const date = new Date(`${day}T12:00:00Z`).toLocaleDateString('it-IT', {
+			timeZone: 'Europe/Rome', day: 'numeric', month: 'long', year: 'numeric',
+		})
+		this.title = `${label} — ${date}`
+	}
+
+	refresh() {
+		const day = moment().tz("Europe/Rome").format('YYYY-MM-DD')
+		if (this.day !== day) {
+			this.day = day
+			this.data = this.test ? example_data : []
+			this.nextRefresh = 0
+			this.updateTitle(day)
+		}
+		if (this.loadingDay === day || Date.now() < this.nextRefresh) return
+		this.loadingDay = day
+		this.nextRefresh = Date.now() + 5 * 60 * 1000
+
+		return fetch(`https://caps.dm.unipi.it/api/v1/degree_sessions/schedule/${day}`, {
+			cache: 'no-store',
+			signal: AbortSignal.timeout(10000),
+		})
+			.then(response => {
+				if (!response.ok) throw new Error(`CAPS: HTTP ${response.status}`)
+				return response.json()
+			})
+			.then(response => {
+				const { data } = response
+				if (!Array.isArray(data) || data.some(room => !Array.isArray(room.events))) {
+					throw new Error('Invalid CAPS schedule')
+				}
+				if (day !== moment().tz("Europe/Rome").format('YYYY-MM-DD')) return
+				this.updateTitle(day, response)
+				this.data = data.some(room => room.events.some(event => event.time))
+					? data : (this.test ? example_data : [])
+				if (this.div && this.data.length > 0) this.div.innerHTML = this.html()
+			})
+			.catch(error => {
+				console.error('Error fetching lauree data:', error)
+				if (this.day === day) {
+					this.data = this.test ? example_data : []
+					this.updateTitle(day)
+				}
+			})
+			.finally(() => {
+				if (this.loadingDay === day) this.loadingDay = null
+			})
 	}
 
 	getCurrentTime() {
@@ -79,7 +135,10 @@ export class LaureePage {
 
 	html() {
 		const currentTime = this.getCurrentTime()
-		let html = `<h1>${this.title}</h1>`
+		const title = this.title.replace(/[&<>"']/g, char => ({
+			'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+		})[char])
+		let html = `<h1>${title}</h1>`
 		html += `<div class="row">`
 		for (const room of this.data) {
 			const curIdx = this.getCurrentEventIndex(room.events, currentTime)
@@ -116,52 +175,36 @@ export class LaureePage {
 	}
 
 	start() {
-		const f = () => {
-			if (this.div) {
-				throw Error(`reentrant call!`)
-			}
-			this.div = document.createElement('div')
-			this.div.className = 'lauree'
-			this.div.innerHTML = this.html()
-			document.body.appendChild(this.div)
-			$(this.div).fadeIn();
-		}
-
-		if (this.url) {
-			console.log(`Fetching lauree data from ${this.url}`)
-			fetch(this.url)
-				.then(response => response.json())
-				.then(data => {
-					this.data = data.data
-					f()
-				})
-				.catch(error => {
-					console.error('Error fetching data:', error)
-				})
-		} else {
-			f()
-		}
+		this.refresh()
+		if (this.div) throw Error('reentrant call!')
+		this.div = document.createElement('div')
+		this.div.className = 'lauree'
+		this.div.innerHTML = this.html()
+		document.body.appendChild(this.div)
+		$(this.div).fadeIn()
 	}
 
 	stop(callback) {
-		$('.lauree').fadeOut(500, () => {
-            this.div.remove()
-            this.div = null
-            callback()    
-        })
+		if (!this.div) {
+			callback()
+			return
+		}
+		$(this.div).fadeOut(500, () => {
+			this.div.remove()
+			this.div = null
+			callback()
+		})
 	}
 
-    duration() {
-        return 20000
-    }
+	duration() {
+		return 20000
+	}
 
 	priority() {
+		this.refresh()
 		if (this.test) return 1
-		const now = moment().tz("Europe/Rome").unix()
-		if (now >= this.start_moment && now <= this.end_moment) {
-			return 2
-		}
-		return 0
-	}	
+		if (this.data.length === 0) return 0
+		const time = moment().tz('Europe/Rome').format('HH:mm:ss')
+		return time < '07:00:00' || time > '20:00:00' ? 0.5 : 2
+	}
 }
-
