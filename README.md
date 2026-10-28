@@ -15,6 +15,18 @@ campi opzionali `title` o `name` nella risposta, oppure `sessions[].name` per pi
 sessioni; altrimenti si usa “Appello di laurea”. In modalità test, se il calendario è
 vuoto o non disponibile, vengono mostrati dati di esempio.
 
+La pagina del Sole può comparire nella rotazione fra le 12:00 e le 12:05
+(Europe/Rome), una sola volta al giorno, per non più di un minuto. Mostra il
+filmato aggiornato delle ultime 48 ore di NASA/SDO nel canale AIA 94 Å, senza
+titolo né didascalia. La data dell’ultima visualizzazione è conservata in
+`localStorage`, così un ricaricamento non la ripropone nello stesso browser.
+Il precaricamento parte dalle 11:55 senza avviare la riproduzione; in modalità
+test parte subito e il video viene riutilizzato fra una visualizzazione e l’altra.
+La selezione resta casuale; un errore del video non provoca nuovi tentativi nella
+giornata. Con `?test=1` la pagina entra nella rotazione a qualsiasi ora e può
+ricomparire; per un’anteprima diretta usare `?testSlide=9`. Le anteprime non
+consumano la visualizzazione giornaliera.
+
 ## Development
 
 ```

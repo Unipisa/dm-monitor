@@ -8,6 +8,7 @@ import { FullScreenImagePage } from './pages/fullscreenImagePage'
 import { LaureePage } from './pages/laureePage'
 import { setupInterval } from './utils'
 import { QRCodePage } from './pages/qrcodePage'
+import { SolarPage } from './pages/solarPage'
 
 import colloquium_img from '../images/colloquium_panaretos.jpg'
 
@@ -105,6 +106,7 @@ const pages = [
         style: 'margin-top: -150px; margin-bottom: -100px; z-index: -1; zoom: 1.2',
         delay: 10000,
     }),
+    new SolarPage({ test: TEST }),
 ]
 
 function startLoop() {
