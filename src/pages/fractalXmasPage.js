@@ -1,4 +1,4 @@
-import { TIMEZONE } from '../config.js'
+import { now } from '../lib/time.js'
 import { Page } from './Page.js'
 
 // Fiocchi di neve frattali (Xmas da paolini.github.io/fractal-xmas, caricato in index.html).
@@ -23,7 +23,7 @@ export class FractalXmasPage extends Page {
 
     priority() {
         // attivo dall'8 dicembre al 6 gennaio, con priorità alta dal 24 dicembre
-        const date = moment().tz(TIMEZONE).format('MM-DD')
+        const date = now().format('MM-DD')
         if (date >= '12-24' || date <= '01-06') return 10
         if (date >= '12-08') return 0.5
         return 0

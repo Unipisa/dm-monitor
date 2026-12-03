@@ -13,7 +13,9 @@ Parametri di test nell’URL (vedi `src/config.js`):
   `natale`, `qrcode`, `colloquium`, `problemi`, `alpe-di-siusi`, `cortina`); vale anche
   la posizione nell’elenco in `src/index.js`, contando da 0. Si può combinare con
   `?test`, ad esempio `?test&testSlide=sole`;
-- `?testTime=HH:MM`: ora simulata per la pagina delle lauree.
+- `?testTime=2026-12-24T12:00` (oppure `?testTime=12:00` per oggi): l’orologio parte
+  dall’istante indicato e poi scorre normalmente; vale per tutte le pagine. Senza `?test`
+  mostra la rotazione reale di quel momento.
 
 La pagina delle lauree interroga CAPS per la data corrente nel fuso Europe/Rome
 e compare nella rotazione solo se ci sono discussioni programmate, con priorità 2

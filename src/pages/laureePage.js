@@ -1,4 +1,5 @@
-import { CAPS_SCHEDULE_URL, TEST_TIME, TIMEZONE } from '../config.js'
+import { CAPS_SCHEDULE_URL, TIMEZONE } from '../config.js'
+import { now } from '../lib/time.js'
 import { Page } from './Page.js'
 
 const example_data = [
@@ -70,7 +71,7 @@ export class LaureePage extends Page {
 	}
 
 	refresh() {
-		const day = moment().tz(TIMEZONE).format('YYYY-MM-DD')
+		const day = now().format('YYYY-MM-DD')
 		if (this.day !== day) {
 			this.day = day
 			this.data = this.test ? example_data : []
@@ -94,7 +95,7 @@ export class LaureePage extends Page {
 				if (!Array.isArray(data) || data.some(room => !Array.isArray(room.events))) {
 					throw new Error('Invalid CAPS schedule')
 				}
-				if (day !== moment().tz(TIMEZONE).format('YYYY-MM-DD')) return
+				if (day !== now().format('YYYY-MM-DD')) return
 				this.updateTitle(day, response)
 				this.data = data.some(room => room.events.some(event => event.time))
 					? data : (this.test ? example_data : [])
@@ -113,8 +114,7 @@ export class LaureePage extends Page {
 	}
 
 	getCurrentTime() {
-		if (TEST_TIME) return TEST_TIME
-		return moment().tz(TIMEZONE).format('HH:mm')
+		return now().format('HH:mm')
 	}
 
 	timeToMinutes(t) {
@@ -189,7 +189,7 @@ export class LaureePage extends Page {
 		this.refresh()
 		if (this.test) return 1
 		if (this.data.length === 0) return 0
-		const time = moment().tz(TIMEZONE).format('HH:mm:ss')
+		const time = now().format('HH:mm:ss')
 		return time < '07:00:00' || time > '20:00:00' ? 0.5 : 2
 	}
 }

@@ -6,6 +6,7 @@ import { FractalXmasPage } from './pages/fractalXmasPage'
 import { FullScreenImagePage } from './pages/fullscreenImagePage'
 import { LaureePage } from './pages/laureePage'
 import { fitToWindow, setupInterval } from './utils'
+import { now } from './lib/time.js'
 import { QRCodePage } from './pages/qrcodePage'
 import { SolarPage } from './pages/solarPage'
 
@@ -97,11 +98,11 @@ function startLoop() {
 }
 
 function updateClock() {
-    const now = moment().tz(TIMEZONE)
+    const time = now()
     $('#clock').html(
-        `${now.format('ddd MMM DD')} &#8212; ${now.format(
+        `${time.format('ddd MMM DD')} &#8212; ${time.format(
             'HH:mm'
-        )} <span style='font-size: 28px'>${now.format('ss')}</span>`
+        )} <span style='font-size: 28px'>${time.format('ss')}</span>`
     )
 }
 

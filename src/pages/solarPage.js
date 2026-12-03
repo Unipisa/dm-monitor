@@ -1,4 +1,5 @@
-import { SOLAR_VIDEO_URL, TIMEZONE } from '../config.js'
+import { SOLAR_VIDEO_URL } from '../config.js'
+import { now } from '../lib/time.js'
 import { Page } from './Page.js'
 
 const STORAGE_KEY = 'dm-monitor.solar.lastShownDay'
@@ -17,7 +18,7 @@ export class SolarPage extends Page {
         this.video = null
         this.videoDay = null
         this.timeout = null
-        if (this.test) this.preload(moment().tz(TIMEZONE).format('YYYY-MM-DD'))
+        if (this.test) this.preload(now().format('YYYY-MM-DD'))
     }
 
     wasShown(day) {
@@ -30,8 +31,8 @@ export class SolarPage extends Page {
     }
 
     priority() {
-        const now = moment().tz(TIMEZONE)
-        const day = now.format('YYYY-MM-DD')
+        const time = now()
+        const day = time.format('YYYY-MM-DD')
         if (this.test) {
             if (this.div) return 0
             this.preload(day)
@@ -41,10 +42,10 @@ export class SolarPage extends Page {
             if (!this.div) this.releaseVideo()
             return 0
         }
-        const time = now.format('HH:mm')
-        if (time >= '11:55' && time < '12:05') this.preload(day)
+        const clock = time.format('HH:mm')
+        if (clock >= '11:55' && clock < '12:05') this.preload(day)
         else if (!this.div) this.releaseVideo()
-        return time >= '12:00' && time < '12:05' ? 3 : 0
+        return clock >= '12:00' && clock < '12:05' ? 3 : 0
     }
 
     preload(day) {
@@ -71,7 +72,7 @@ export class SolarPage extends Page {
     }
 
     start() {
-        const day = moment().tz(TIMEZONE).format('YYYY-MM-DD')
+        const day = now().format('YYYY-MM-DD')
         if (!this.test && !this.div) {
             if (this.wasShown(day)) return
             this.lastShownDay = day
@@ -85,7 +86,7 @@ export class SolarPage extends Page {
     }
 
     render(div) {
-        this.preload(moment().tz(TIMEZONE).format('YYYY-MM-DD'))
+        this.preload(now().format('YYYY-MM-DD'))
         this.video.autoplay = true
         if (this.video.readyState > 0) this.video.currentTime = 0
         div.append(this.video)

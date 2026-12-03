@@ -1,5 +1,6 @@
 import { MANAGE_API_URL, TIMEZONE } from '../config.js'
 import { Page } from './Page.js'
+import { now } from '../lib/time.js'
 
 import { setupInterval } from '../utils'
 
@@ -114,8 +115,8 @@ async function loadEvents() {
     
     // ATTENZIONE: le date dei seminari sono in UTC, comprendendo anche l'ora.
     // invece le date delle conferenze sono attualmente la mezzanotte di UTC (e non dell'ora locale)
-    const midnight = moment().tz(TIMEZONE).startOf('day').utc().format()
-    const today = moment().format('YYYY-MM-DD')
+    const midnight = now().startOf('day').utc().format()
+    const today = now().format('YYYY-MM-DD')
     
     try {
         let res_sem = await (await fetch(`${MANAGE_API_URL}/public/seminars?from=${midnight}&_sort=startDatetime`)).json()
@@ -150,13 +151,13 @@ async function loadEvents() {
 }
 
 function renderEvents(events) {
-    const now = moment.utc().tz(TIMEZONE)
+    const current = now()
     // Consideriamo validi gli eventi che terminano nel futuro/oggi
-    events = events.filter(x => (now <= x.endDatetime));
+    events = events.filter(x => (current <= x.endDatetime));
 
     let number_of_events_in_the_same_day = 0;
     var first_event_date = null;
-    var today_date = moment().format('YYYY-MM-DD');
+    var today_date = current.format('YYYY-MM-DD');
     for (var i = 0; i < events.length; i++) {
         var event_date = events[i]?events[i].startDatetime.format('YYYY-MM-DD'):'';
         if (event_date < today_date) event_date = today_date;
@@ -198,7 +199,7 @@ function renderEvents(events) {
             to = event.endDatetime
             from = event.startDatetime
 
-            if (from <= now && now <= to) {
+            if (from <= current && current <= to) {
                 from = `<span class="badge badge-sm badge-success">${clock_icon} Running now</span>`;
             } else {
                 from = `<span class="badge badge-sm badge-primary${smaller?' smaller':''}">${clock_icon} ${from.format('MMM DD HH:mm')}</span>`;

@@ -15,7 +15,7 @@ export const EFFECT_DURATION = 500
 // Parametri di test nell'URL:
 //   ?test          tutte le pagine attive, dati di esempio
 //   ?testSlide=NOME  mostra solo la pagina con quel nome (o in quella posizione)
-//   ?testTime=HH:MM  ora simulata per la pagina delle lauree
+//   ?testTime=...    orologio simulato per tutto, vedi src/lib/time.js
 const params = new URLSearchParams(globalThis.location?.search ?? '')
 export const TEST = params.has('test')
 export const TEST_SLIDE = params.get('testSlide')
