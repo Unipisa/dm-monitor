@@ -1,5 +1,5 @@
 import { version as VERSION } from '../package.json'
-import { TEST } from './constants'
+import { TEST, TEST_SLIDE, TIMEZONE } from './config'
 import { EmbedPage } from './pages/embedPage'
 import { EventsAndVisitorsPage } from './pages/eventsAndVisitorsPage'
 import { FractalXmasPage } from './pages/fractalXmasPage'
@@ -42,7 +42,7 @@ const pages = [
             if (TEST) return 1 // mostra sempre in modalità test
             // show with high priority
             // between 7pm and 7am
-            const date = moment().tz('Europe/Rome').format('HH-mm')
+            const date = moment().tz(TIMEZONE).format('HH-mm')
             if (date >= '19-00' || date <= '07-00') return 2
             else return 0
         },
@@ -54,7 +54,7 @@ const pages = [
         priority: () => {
             if (TEST) return 1 // mostra sempre in modalità test
             // show only in minute 42
-            const date = moment().tz('Europe/Rome').format('mm')
+            const date = moment().tz(TIMEZONE).format('mm')
             if (date === '42') return 3
             else return 0
         },
@@ -69,7 +69,7 @@ const pages = [
         priority: () => {
             if (TEST) return 1 // mostra sempre in modalità test
             // show only in minute 19
-            const date = moment().tz('Europe/Rome').format('mm')
+            const date = moment().tz(TIMEZONE).format('mm')
             if (date === '19') return 3
             else return 0
         },
@@ -91,7 +91,7 @@ function startLoop() {
 }
 
 function updateClock() {
-    const now = moment().tz('Europe/Rome')
+    const now = moment().tz(TIMEZONE)
     $('#clock').html(
         `${now.format('ddd MMM DD')} &#8212; ${now.format(
             'HH:mm'
@@ -129,9 +129,8 @@ let currentPage = null
 let currentPageTimestamp = null
 
 async function cycleScreen() {
-    const testSlideParam = new URLSearchParams(location.search).get('testSlide')
-    if (testSlideParam !== null) {
-        const idx = parseInt(testSlideParam)
+    if (TEST_SLIDE !== null) {
+        const idx = parseInt(TEST_SLIDE)
         if (!isNaN(idx) && idx >= 0 && idx < pages.length) {
             const page = pages[idx]
             if (currentPage !== page) {

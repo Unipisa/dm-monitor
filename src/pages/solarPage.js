@@ -1,4 +1,5 @@
-const VIDEO_URL = 'https://sdo.gsfc.nasa.gov/assets/img/latest/mpeg/latest_1024_0094.mp4'
+import { SOLAR_VIDEO_URL, TIMEZONE } from '../config.js'
+
 const STORAGE_KEY = 'dm-monitor.solar.lastShownDay'
 
 export class SolarPage {
@@ -9,7 +10,7 @@ export class SolarPage {
         this.video = null
         this.videoDay = null
         this.timeout = null
-        if (this.test) this.preload(moment().tz('Europe/Rome').format('YYYY-MM-DD'))
+        if (this.test) this.preload(moment().tz(TIMEZONE).format('YYYY-MM-DD'))
     }
 
     wasShown(day) {
@@ -22,7 +23,7 @@ export class SolarPage {
     }
 
     priority() {
-        const now = moment().tz('Europe/Rome')
+        const now = moment().tz(TIMEZONE)
         const day = now.format('YYYY-MM-DD')
         if (this.test) {
             if (this.div) return 0
@@ -48,7 +49,7 @@ export class SolarPage {
         this.video.muted = true
         this.video.loop = true
         this.video.playsInline = true
-        this.video.src = `${VIDEO_URL}?day=${day}`
+        this.video.src = `${SOLAR_VIDEO_URL}?day=${day}`
         this.video.setAttribute('aria-label', 'Osservazioni del Sole nelle ultime 48 ore')
         this.video.load()
     }
@@ -64,7 +65,7 @@ export class SolarPage {
 
     start() {
         if (this.div) throw Error('reentrant call!')
-        const day = moment().tz('Europe/Rome').format('YYYY-MM-DD')
+        const day = moment().tz(TIMEZONE).format('YYYY-MM-DD')
         if (!this.test) {
             if (this.wasShown(day)) return
             this.lastShownDay = day

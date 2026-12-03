@@ -1,8 +1,4 @@
-const DM_MANAGER_HOST =
-    'https://manage.dm.unipi.it'
-//    'https://manage.develop.lb.cs.dm.unipi.it'
-
-import { EFFECT_DURATION } from '../constants'
+import { EFFECT_DURATION, MANAGE_API_URL, TIMEZONE } from '../config.js'
 
 import { setupInterval } from '../utils'
 
@@ -146,26 +142,26 @@ async function loadEvents() {
     
     // ATTENZIONE: le date dei seminari sono in UTC, comprendendo anche l'ora.
     // invece le date delle conferenze sono attualmente la mezzanotte di UTC (e non dell'ora locale)
-    const midnight = moment().tz("Europe/Rome").startOf('day').utc().format()
+    const midnight = moment().tz(TIMEZONE).startOf('day').utc().format()
     const today = moment().format('YYYY-MM-DD')
     
     try {
-        let res_sem = await (await fetch(DM_MANAGER_HOST + `/api/v0/public/seminars?from=${midnight}&_sort=startDatetime`)).json()
-        let res_con = await (await fetch(DM_MANAGER_HOST + `/api/v0/public/conferences?from=${today}&_sort=startDate`)).json()
+        let res_sem = await (await fetch(`${MANAGE_API_URL}/public/seminars?from=${midnight}&_sort=startDatetime`)).json()
+        let res_con = await (await fetch(`${MANAGE_API_URL}/public/conferences?from=${today}&_sort=startDate`)).json()
 
         const res_sem_aug = res_sem.data.map((x) => {
             return {  ...x, 
                 type: 'seminar',
                 colloquium: x.category?.name === "Colloquium",
-                startDatetime: moment.utc(x.startDatetime).tz("Europe/Rome"),
-                endDatetime: moment.utc(x.startDatetime).tz("Europe/Rome").add(x.duration, 'minutes'),
+                startDatetime: moment.utc(x.startDatetime).tz(TIMEZONE),
+                endDatetime: moment.utc(x.startDatetime).tz(TIMEZONE).add(x.duration, 'minutes'),
             }
         })
         const res_con_aug = res_con.data.map((x) => {
             return { ...x, 
                 type: 'conference', 
-                startDatetime: moment.tz(x.startDate, "Europe/Rome").startOf('day'),
-                endDatetime: moment.tz(x.endDate || x.startDate, "Europe/Rome").endOf('day'),
+                startDatetime: moment.tz(x.startDate, TIMEZONE).startOf('day'),
+                endDatetime: moment.tz(x.endDate || x.startDate, TIMEZONE).endOf('day'),
             }
         })
         events = [ ...res_sem_aug, ...res_con_aug ]
@@ -182,7 +178,7 @@ async function loadEvents() {
 }
 
 function renderEvents(events) {
-    const now = moment.utc().tz("Europe/Rome")
+    const now = moment.utc().tz(TIMEZONE)
     // Consideriamo validi gli eventi che terminano nel futuro/oggi
     events = events.filter(x => (now <= x.endDatetime));
 
@@ -281,7 +277,7 @@ async function loadVisitors() {
 
 
     try {
-        const endpoint = DM_MANAGER_HOST + '/api/v0/public/visits';    
+        const endpoint = `${MANAGE_API_URL}/public/visits`;    
         const res = await fetch(endpoint)
         visits = (await res.json()).data
     } catch (error) {

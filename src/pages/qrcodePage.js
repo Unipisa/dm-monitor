@@ -1,3 +1,4 @@
+import { TIMEZONE } from '../config.js'
 import QRCode from 'qrcode';
 
 export class QRCodePage {
@@ -8,8 +9,8 @@ export class QRCodePage {
         this.iconUrl = iconUrl;
         this.priorityProp = priority || 0.2;
         this.durationMs = duration;
-        this.start_moment = start ? moment.tz(start, "Europe/Rome").unix() : null;
-        this.end_moment = end ? moment.tz(end, "Europe/Rome").unix() : null;
+        this.start_moment = start ? moment.tz(start, TIMEZONE).unix() : null;
+        this.end_moment = end ? moment.tz(end, TIMEZONE).unix() : null;
         this.div = null;
     }
 

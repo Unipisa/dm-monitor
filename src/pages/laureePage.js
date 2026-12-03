@@ -1,3 +1,5 @@
+import { CAPS_SCHEDULE_URL, TEST_TIME, TIMEZONE } from '../config.js'
+
 const example_data = [
 	{
 		room: "Aula Riunioni",
@@ -61,13 +63,13 @@ export class LaureePage {
 		}
 		const label = [...new Set(names.map(value => value.trim()))].join(' / ') || 'Appello di laurea'
 		const date = new Date(`${day}T12:00:00Z`).toLocaleDateString('it-IT', {
-			timeZone: 'Europe/Rome', day: 'numeric', month: 'long', year: 'numeric',
+			timeZone: TIMEZONE, day: 'numeric', month: 'long', year: 'numeric',
 		})
 		this.title = `${label} — ${date}`
 	}
 
 	refresh() {
-		const day = moment().tz("Europe/Rome").format('YYYY-MM-DD')
+		const day = moment().tz(TIMEZONE).format('YYYY-MM-DD')
 		if (this.day !== day) {
 			this.day = day
 			this.data = this.test ? example_data : []
@@ -78,7 +80,7 @@ export class LaureePage {
 		this.loadingDay = day
 		this.nextRefresh = Date.now() + 5 * 60 * 1000
 
-		return fetch(`https://caps.dm.unipi.it/api/v1/degree_sessions/schedule/${day}`, {
+		return fetch(`${CAPS_SCHEDULE_URL}/${day}`, {
 			cache: 'no-store',
 			signal: AbortSignal.timeout(10000),
 		})
@@ -91,7 +93,7 @@ export class LaureePage {
 				if (!Array.isArray(data) || data.some(room => !Array.isArray(room.events))) {
 					throw new Error('Invalid CAPS schedule')
 				}
-				if (day !== moment().tz("Europe/Rome").format('YYYY-MM-DD')) return
+				if (day !== moment().tz(TIMEZONE).format('YYYY-MM-DD')) return
 				this.updateTitle(day, response)
 				this.data = data.some(room => room.events.some(event => event.time))
 					? data : (this.test ? example_data : [])
@@ -110,9 +112,8 @@ export class LaureePage {
 	}
 
 	getCurrentTime() {
-		const params = new URLSearchParams(location.search)
-		if (params.has('testTime')) return params.get('testTime')
-		return moment().tz("Europe/Rome").format('HH:mm')
+		if (TEST_TIME) return TEST_TIME
+		return moment().tz(TIMEZONE).format('HH:mm')
 	}
 
 	timeToMinutes(t) {
@@ -204,7 +205,7 @@ export class LaureePage {
 		this.refresh()
 		if (this.test) return 1
 		if (this.data.length === 0) return 0
-		const time = moment().tz('Europe/Rome').format('HH:mm:ss')
+		const time = moment().tz(TIMEZONE).format('HH:mm:ss')
 		return time < '07:00:00' || time > '20:00:00' ? 0.5 : 2
 	}
 }

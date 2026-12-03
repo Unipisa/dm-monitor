@@ -1,3 +1,5 @@
+import { TIMEZONE } from '../config.js'
+
 export class FractalXmasPage {
 	start() {
         if (this.div) throw Error('reentrant call')
@@ -34,7 +36,7 @@ export class FractalXmasPage {
 
 	priority() {
 		// è attivo dall'8 dicembre al 6 gennaio
-		const date = moment().tz("Europe/Rome").format('MM-DD')
+		const date = moment().tz(TIMEZONE).format('MM-DD')
         if (date >= '12-24' || date <= '01-06') return 10
 		if (date >= '12-08') return 0.5
         return 0

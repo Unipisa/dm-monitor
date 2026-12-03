@@ -1,3 +1,5 @@
+import { TIMEZONE } from '../config.js'
+
 export class FullScreenImagePage {
     constructor({imageUrl,start,end,test}) {
         this.imageUrl = imageUrl
@@ -36,8 +38,8 @@ export class FullScreenImagePage {
 
 	priority() {
         if (this.test) return 1
-        const showSpecialStart = moment.tz(this.startDate, "Europe/Rome").unix()
-        const showSpecialEnd   = moment.tz(this.endDate, "Europe/Rome").unix()
+        const showSpecialStart = moment.tz(this.startDate, TIMEZONE).unix()
+        const showSpecialEnd   = moment.tz(this.endDate, TIMEZONE).unix()
 		if (moment().unix() >= showSpecialStart && moment().unix() <= showSpecialEnd) {
             return 2
         }

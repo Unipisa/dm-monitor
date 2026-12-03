@@ -1,0 +1,22 @@
+// Configurazione centralizzata di dm-monitor.
+
+// URL dei servizi. MANAGE_API_URL si può cambiare in fase di build con la
+// variabile d'ambiente omonima (vedi vite.config.js), ad esempio per usare
+// https://manage.develop.lb.cs.dm.unipi.it/api/v0
+export const MANAGE_API_URL = process.env.MANAGE_API_URL
+export const CAPS_SCHEDULE_URL = 'https://caps.dm.unipi.it/api/v1/degree_sessions/schedule'
+export const SOLAR_VIDEO_URL = 'https://sdo.gsfc.nasa.gov/assets/img/latest/mpeg/latest_1024_0094.mp4'
+
+export const TIMEZONE = 'Europe/Rome'
+
+// durata (millisecondi) delle dissolvenze
+export const EFFECT_DURATION = 500
+
+// Parametri di test nell'URL:
+//   ?test          tutte le pagine attive, dati di esempio
+//   ?testSlide=N   mostra solo la pagina N dell'elenco in src/index.js
+//   ?testTime=HH:MM  ora simulata per la pagina delle lauree
+const params = new URLSearchParams(globalThis.location?.search ?? '')
+export const TEST = params.has('test')
+export const TEST_SLIDE = params.get('testSlide')
+export const TEST_TIME = params.get('testTime')

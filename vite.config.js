@@ -11,13 +11,11 @@ function loadEnvOrDefault(name, defaultValue) {
 }
 
 export default defineConfig(({ mode }) => {
-    const BASE_URL = loadEnvOrDefault("BASE_URL", "http://localhost:3000")
     const MANAGE_API_URL = loadEnvOrDefault('MANAGE_API_URL', 'https://manage.dm.unipi.it/api/v0')
 
     return {
         define: {
             "process.env.NODE_ENV": JSON.stringify(mode),
-            "process.env.BASE_URL": JSON.stringify(BASE_URL),
             "process.env.MANAGE_API_URL": JSON.stringify(MANAGE_API_URL),
         },
         server: {
