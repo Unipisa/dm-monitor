@@ -1,12 +1,19 @@
 import { SOLAR_VIDEO_URL, TIMEZONE } from '../config.js'
+import { Page } from './Page.js'
 
 const STORAGE_KEY = 'dm-monitor.solar.lastShownDay'
 
-export class SolarPage {
+// Video del Sole (NASA/SDO), a tutto schermo e senza dissolvenze, una volta al giorno.
+export class SolarPage extends Page {
     constructor({ test = false } = {}) {
+        super({
+            name: 'sole', tag: 'figure', className: 'solar-page', fullscreen: true,
+            fadeIn: 0, fadeOut: 0,
+            // lascia margine al ciclo principale, che controlla ogni cinque secondi
+            duration: 55000,
+        })
         this.test = test
         this.lastShownDay = null
-        this.div = null
         this.video = null
         this.videoDay = null
         this.timeout = null
@@ -64,9 +71,8 @@ export class SolarPage {
     }
 
     start() {
-        if (this.div) throw Error('reentrant call!')
         const day = moment().tz(TIMEZONE).format('YYYY-MM-DD')
-        if (!this.test) {
+        if (!this.test && !this.div) {
             if (this.wasShown(day)) return
             this.lastShownDay = day
             try {
@@ -75,35 +81,25 @@ export class SolarPage {
                 // The in-memory date still prevents repeats if storage is unavailable.
             }
         }
+        super.start()
+    }
 
-        this.div = document.createElement('figure')
-        this.div.className = 'solar-page'
-        this.preload(day)
+    render(div) {
+        this.preload(moment().tz(TIMEZONE).format('YYYY-MM-DD'))
         this.video.autoplay = true
         if (this.video.readyState > 0) this.video.currentTime = 0
-
-        this.div.append(this.video)
-        document.body.appendChild(this.div)
+        div.append(this.video)
         this.timeout = setTimeout(() => this.stop(), 60000)
         this.video.play().catch(() => {})
     }
 
-    stop(callback = () => {}) {
+    onStop() {
         clearTimeout(this.timeout)
         this.timeout = null
-        if (this.video) {
-            if (this.test) {
-                this.video.autoplay = false
-                this.video.pause()
-            } else this.releaseVideo()
-        }
-        this.div?.remove()
-        this.div = null
-        callback()
-    }
-
-    duration() {
-        // Leave room for the main loop's five-second polling interval.
-        return 55000
+        if (!this.video) return
+        if (this.test) {
+            this.video.autoplay = false
+            this.video.pause()
+        } else this.releaseVideo()
     }
 }
