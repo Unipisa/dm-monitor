@@ -179,8 +179,8 @@ async function cycleScreen() {
 window.addEventListener('DOMContentLoaded', () => startLoop())
 document.onkeydown = function(e) {
     console.log(`key pressed: [${e.key}]`)
-    // in modalità test si passa alla pagina successiva solo con lo spazio
-    if (TEST && e.key !== ' ') return
+    // si passa a un'altra pagina solo con lo spazio
+    if (e.key !== ' ') return
     e.preventDefault()
     currentPageTimestamp = null // force termination of current page
     cycleScreen()
