@@ -203,17 +203,6 @@ body {
     height: 1080px;
 }
 
-.problem {
-    display: none;
-    height: 920px;
-}
-
-.problem iframe {
-    width: 100%;
-    height: 920px;
-    border: none;
-}
-
 .embed {
     position: absolute;
     display: none;

@@ -7,8 +7,10 @@ test: https://unipisa.github.io/dm-monitor/?test
 
 Parametri di test nell’URL (vedi `src/config.js`):
 - `?test`: tutte le pagine entrano nella rotazione, con dati di esempio dove previsti;
-- `?testSlide=N`: mostra solo la pagina N (contando da 0) dell’elenco in `src/index.js`;
-  si può combinare con `?test`, ad esempio `?test&testSlide=8`;
+- `?testSlide=NOME`: mostra solo la pagina con quel nome (`lauree`, `eventi`, `sole`,
+  `natale`, `qrcode`, `colloquium`, `problemi`, `alpe-di-siusi`, `cortina`); vale anche
+  la posizione nell’elenco in `src/index.js`, contando da 0. Si può combinare con
+  `?test`, ad esempio `?test&testSlide=sole`;
 - `?testTime=HH:MM`: ora simulata per la pagina delle lauree.
 
 La pagina delle lauree interroga CAPS per la data corrente nel fuso Europe/Rome
@@ -30,7 +32,7 @@ Il precaricamento parte dalle 11:55 senza avviare la riproduzione; in modalità
 test parte subito e il video viene riutilizzato fra una visualizzazione e l’altra.
 La selezione resta casuale; un errore del video non provoca nuovi tentativi nella
 giornata. Con `?test=1` la pagina entra nella rotazione a qualsiasi ora e può
-ricomparire; per un’anteprima diretta usare `?test&testSlide=8`. Le anteprime non
+ricomparire; per un’anteprima diretta usare `?test&testSlide=sole`. Le anteprime non
 consumano la visualizzazione giornaliera.
 
 ## Development

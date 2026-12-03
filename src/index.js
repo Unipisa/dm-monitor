@@ -27,7 +27,8 @@ const pages = [
     new EventsAndVisitorsPage(),
     
     new FullScreenImagePage({
-        imageUrl: colloquium_img, 
+        name: 'colloquium',
+        imageUrl: colloquium_img,
         start: "2026-09-29 07:00",
         end: "2026-09-29 19:00",
         test: TEST, // mostra sempre in modalità test
@@ -36,6 +37,7 @@ const pages = [
     new FractalXmasPage(),
 
     new EmbedPage({
+        name: 'problemi',
         url: 'https://problemi.phc.dm.unipi.it/jumbotron',
         duration: 60000,
         priority: () => {
@@ -49,6 +51,7 @@ const pages = [
     }),
 
     new EmbedPage({
+        name: 'alpe-di-siusi',
         url: 'https://seiseralm-puflatsch.panomax.com/',
         duration: 60000,
         priority: () => {
@@ -63,6 +66,7 @@ const pages = [
     }),
 
     new EmbedPage({
+        name: 'cortina',
 //        url: "https://zoncolan.panomax.com/", 
         url: "https://cortina.panomax.com/",
         duration: 60000,
@@ -99,40 +103,14 @@ function updateClock() {
     )
 }
 
-class Event {
-    start() {
-        // fade in
-    }
-
-    stop(callback) {
-        // fade out
-        // call callback after fade out
-        callback()
-    }
-
-    duration() {
-        // return the minimal time (milliseconds)
-        // this page should be shown
-        return 20000
-    }
-
-    priority() {
-        // priority of this page
-        // the probability of choosing this page is proportional to the priority
-        // 0: never shown
-        // 1: default
-        return 1
-    }
-}
-
 let currentPage = null
 let currentPageTimestamp = null
 
 async function cycleScreen() {
     if (TEST_SLIDE !== null) {
-        const idx = parseInt(TEST_SLIDE)
-        if (!isNaN(idx) && idx >= 0 && idx < pages.length) {
-            const page = pages[idx]
+        // per nome (?testSlide=sole) o per posizione nell'elenco (?testSlide=8)
+        const page = pages.find(p => p.name === TEST_SLIDE) ?? pages[parseInt(TEST_SLIDE)]
+        if (page) {
             if (currentPage !== page) {
                 if (currentPage) currentPage.stop(() => page.start())
                 else page.start()
@@ -189,7 +167,7 @@ async function cycleScreen() {
             else page.start()
             currentPage = page
             currentPageTimestamp = new Date()
-            console.log(`current page: ${currentPage.constructor.name}`)
+            console.log(`current page: ${currentPage.name}`)
             return
         }
     }
