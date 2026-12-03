@@ -1,3 +1,10 @@
+// Pagina attualmente non usata, conservata per un possibile riutilizzo.
+// Per riattivarla:
+// - aggiungere in index.html gli script globali:
+//     <script src="https://paolini.github.io/bicycloid/world.js?4"></script>
+//     <script src="https://paolini.github.io/bicycloid/cycloid.js?4"></script>
+// - aggiungere in src/index.js, ad esempio:
+//     new BicycloidPage({ priority: () => (TEST ? 1 : 0) })
 export class BicycloidPage {
     constructor({priority,speed}) {
         this.priorityProp = priority

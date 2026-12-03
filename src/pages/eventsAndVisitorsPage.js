@@ -68,20 +68,6 @@ export class EventsAndVisitorsPage {
 
         this.news_div = document.createElement('div')
         this.news_div.className = 'cbwrap'
-        /*
-        const SPACER = `   |   `
-        this.news_div.innerHTML =`
-            <div id="cbwrap">
-            <div class="hwrap"><div class="hmove">
-            <div class="hitem">
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit.${SPACER} 
-                Aliquam consequat varius consequat.${SPACER}
-                Fusce dapibus turpis vel nisi malesuada sollicitudin.${SPACER}
-                Pellentesque auctor molestie orci ut blandit.${SPACER}
-            </div>
-            </div>
-        </div>`
-        */
 
         document.body.appendChild(this.events_div)
         document.body.appendChild(this.visitors_div)
@@ -164,7 +150,6 @@ async function loadEvents() {
     const today = moment().format('YYYY-MM-DD')
     
     try {
-        // let res = await fetch('https://www.dm.unipi.it/wp-json/wp/v2/unipievents?per_page=50');
         let res_sem = await (await fetch(DM_MANAGER_HOST + `/api/v0/public/seminars?from=${midnight}&_sort=startDatetime`)).json()
         let res_con = await (await fetch(DM_MANAGER_HOST + `/api/v0/public/conferences?from=${today}&_sort=startDate`)).json()
 
