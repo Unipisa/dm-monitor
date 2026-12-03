@@ -178,10 +178,10 @@ async function cycleScreen() {
 
 window.addEventListener('DOMContentLoaded', () => startLoop())
 document.onkeydown = function(e) {
-    console.log(`key pressed: [${e.key}]`)
-    // si passa a un'altra pagina solo con lo spazio
-    if (e.key !== ' ') return
-    e.preventDefault()
-    currentPageTimestamp = null // force termination of current page
-    cycleScreen()
+    // se premi spazio si passa a un'altra pagina
+    if (e.key == ' ') {
+        e.preventDefault()
+        currentPageTimestamp = null // force termination of current page
+        cycleScreen()
+    }
 }
