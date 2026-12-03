@@ -49,14 +49,16 @@ export class Page {
         const div = document.createElement(this.tag)
         if (this.className) div.className = this.className
         if (this.style) div.style = this.style
-        // nascosto finché non parte la dissolvenza
-        if (this.fadeIn) div.style.display = 'none'
+        // parte trasparente: la dissolvenza è una transizione CSS sull'opacità
+        if (this.fadeIn) div.style.opacity = '0'
         this.div = div
         document.body.appendChild(div)
-        // la dissolvenza parte prima di render: jQuery rende subito visibile
-        // l'elemento (con opacità 0), così render può misurarne il contenuto
-        if (this.fadeIn) $(div).fadeIn(this.fadeIn)
         this.render(div)
+        if (this.fadeIn) {
+            div.getBoundingClientRect() // applica l'opacità 0 prima della transizione
+            div.style.transition = `opacity ${this.fadeIn}ms`
+            div.style.opacity = '1'
+        }
     }
 
     stop(callback = () => {}) {
@@ -72,8 +74,13 @@ export class Page {
             div.remove()
             callback()
         }
-        if (this.fadeOut) $(div).fadeOut(this.fadeOut, done)
-        else done()
+        if (this.fadeOut) {
+            // parte dall'opacità attuale, anche se la dissolvenza in entrata
+            // non è finita
+            div.style.transition = `opacity ${this.fadeOut}ms`
+            div.style.opacity = '0'
+            setTimeout(done, this.fadeOut)
+        } else done()
     }
 
     duration() {

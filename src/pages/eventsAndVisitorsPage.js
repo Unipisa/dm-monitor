@@ -55,7 +55,7 @@ export class EventsAndVisitorsPage extends Page {
             news_div.innerHTML = renderNews(this.news)
             this.news_html_last = news_html
             const width = news_div.offsetWidth
-            $(".hmove").css("animation-duration", `${width/2}s`)
+            news_div.querySelectorAll('.hmove').forEach(e => e.style.animationDuration = `${width/2}s`)
         }
     }
 

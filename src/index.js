@@ -85,7 +85,7 @@ function startLoop() {
 
 function updateClock() {
     const time = now()
-    $('#clock').html(
+    document.getElementById('clock').innerHTML = (
         `${time.format('ddd MMM DD')} &#8212; ${time.format(
             'HH:mm'
         )} <span style='font-size: 28px'>${time.format('ss')}</span>`
@@ -149,7 +149,7 @@ async function cycleScreen() {
         // console.log(sum, r)
         if (sum > r) {
             // choose this!
-            $('#bullets').html(
+            document.getElementById('bullets').innerHTML = (
                 priority
                     .map((p, j) => (p > 0 ? (i === j ? '●' : '○') : ''))
                     .filter(s => s !== '')
