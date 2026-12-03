@@ -1,9 +1,13 @@
-import { EFFECT_DURATION, MANAGE_API_URL, TIMEZONE } from '../config.js'
+import { MANAGE_API_URL, TIMEZONE } from '../config.js'
+import { Page } from './Page.js'
 
 import { setupInterval } from '../utils'
 
-export class EventsAndVisitorsPage {
+// Prossimi eventi (seminari e convegni), visitatori e notizie scorrevoli,
+// in tre blocchi dentro un unico contenitore.
+export class EventsAndVisitorsPage extends Page {
     constructor() {
+        super({ name: 'eventi', className: 'events-page' })
         this.lastUpdate = null
         this.reload()
         // update the list of events and visitors every 10 minutes
@@ -31,81 +35,49 @@ export class EventsAndVisitorsPage {
     }
 
     update() {
-        console.log('update ')
         if (this.events) this.events_html = renderEvents(this.events)
-        if (this.events_div && typeof this.events_html === 'string' && this.events_html != this?.events_html_last) {
-            this.events_div.innerHTML = this.events_html
-            // remember the current content to avoid double rendering
+        if (!this.div) return
+        const events_div = this.div.querySelector('.eventi')
+        const visitors_div = this.div.querySelector('.visitors')
+        const news_div = this.div.querySelector('.cbwrap')
+        // si riscrive l'HTML solo se è cambiato, per non far ripartire le animazioni
+        if (typeof this.events_html === 'string' && this.events_html !== this.events_html_last) {
+            events_div.innerHTML = this.events_html
             this.events_html_last = this.events_html
         }
-        if (this.visitors_div && typeof this.visitors_html === 'string' && this.visitors_html != this?.visitors_html_last) {
-            this.visitors_div.innerHTML = this.visitors_html
-            // remember the current content to avoid double rendering
+        if (typeof this.visitors_html === 'string' && this.visitors_html !== this.visitors_html_last) {
+            visitors_div.innerHTML = this.visitors_html
             this.visitors_html_last = this.visitors_html
         }
         const news_html = this.news?.join('')
-        if (this.news_div && typeof news_html === 'string' && news_html != this?.news_html_last) {
-            this.news_div.innerHTML = renderNews(this.news)
-            // remember the current content to avoid double rendering
+        if (typeof news_html === 'string' && news_html !== this.news_html_last) {
+            news_div.innerHTML = renderNews(this.news)
             this.news_html_last = news_html
-            const width = this.news_div.offsetWidth
+            const width = news_div.offsetWidth
             $(".hmove").css("animation-duration", `${width/2}s`)
         }
     }
 
-	start() {
-        console.log('start events and visitors page')
-        if (this.events_div) throw Error(`reentrant call`)
-        this.events_div = document.createElement('div')
-        this.events_div.className = 'eventi'        // 
-
-        this.visitors_div = document.createElement('div')
-        this.visitors_div.className = 'visitors'
-
-        this.news_div = document.createElement('div')
-        this.news_div.className = 'cbwrap'
-
-        document.body.appendChild(this.events_div)
-        document.body.appendChild(this.visitors_div)
-        document.body.appendChild(this.news_div)
-		$('.visitors, .eventi, #cbwrap').fadeIn(500) 
-
-        // Scroll effect for the visitor block
-        this.scrollVisitorsInterval = setInterval(scrollVisitors, 100)
-
-        // update the rendering of the events to enable the "IS RUNNING NOW" badge
-        // every 20 seconds
-        this.update()
-        this.updateInterval = setInterval(() => this.update(), 20000)
-	}
-
-    stop(callback) {
-        clearInterval(this.updateInterval)
-        clearInterval(this.scrollVisitorsInterval)
-        const events_div = this.events_div
-        const visitors_div = this.visitors_div
-        const news_div = this.news_div
-        this.events_div = null
-        this.visitors_div = null
-        this.news_div = null
-        this.visitors_html_last = null
+    render(div) {
+        div.innerHTML = `
+            <div class="eventi"></div>
+            <div class="visitors"></div>
+            <div class="cbwrap"></div>
+        `
         this.events_html_last = null
+        this.visitors_html_last = null
         this.news_html_last = null
-
-        $('.eventi').fadeOut(EFFECT_DURATION, () => {
-            events_div.remove()
-            callback()
-        })
-        $('.visitors').fadeOut(EFFECT_DURATION, () => {
-            visitors_div.remove()
-        })
-        $(news_div).fadeOut(EFFECT_DURATION, () => {
-            news_div.remove()
-        })
+        this.update()
+        div.intervals = [
+            // scorrimento del blocco visitatori
+            setInterval(scrollVisitors, 100),
+            // aggiorna gli eventi ogni 20 secondi, per il badge "in corso"
+            setInterval(() => this.update(), 20000),
+        ]
     }
 
-    duration() {
-        return 20000
+    onStop(div) {
+        div.intervals.forEach(clearInterval)
     }
 
     priority() {

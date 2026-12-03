@@ -70,7 +70,6 @@ body {
 .eventi {
     margin-top: 0px;
     width: 1200px;
-    display: none;
 }
 
 .eventi > h2 {
@@ -101,7 +100,6 @@ body {
     width: 600px;
     height: 7500px;
     top: 180px;
-    display: none;
 }
 
 .visitors-container {
