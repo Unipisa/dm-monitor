@@ -50,8 +50,10 @@ export class Page {
         if (this.fadeIn) div.style.display = 'none'
         this.div = div
         document.body.appendChild(div)
-        this.render(div)
+        // la dissolvenza parte prima di render: jQuery rende subito visibile
+        // l'elemento (con opacità 0), così render può misurarne il contenuto
         if (this.fadeIn) $(div).fadeIn(this.fadeIn)
+        this.render(div)
     }
 
     stop(callback = () => {}) {
