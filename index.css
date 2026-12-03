@@ -200,12 +200,9 @@ body {
 }
 
 .fullscreen-img {
-    position: fixed;
-    top: 0px;
-    left: 0px;
+    display: block;
     width: 1920px;
     height: 1080px;
-    z-index: 100;
 }
 
 .problem {
