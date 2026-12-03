@@ -1,44 +1,16 @@
-export class EmbedPage {
-    constructor({url,priority,duration,style, delay}) {
-        this.durationProp = duration
-        this.priorityProp = priority
-        this.html = `<iframe src="${url}"></iframe>`
-        this.style = style
-        this.delay = delay
+import { EFFECT_DURATION } from '../config.js'
+import { Page } from './Page.js'
+
+// Pagina esterna in un iframe, sotto la barra superiore.
+// style: CSS aggiuntivo per il contenitore (es. margini negativi per nascondere
+// l'interfaccia del sito); delay: durata (ms) della dissolvenza in entrata.
+export class EmbedPage extends Page {
+    constructor({ name, url, priority = 1, duration = 60000, style, delay = EFFECT_DURATION }) {
+        super({ name, className: 'embed', style, priority, duration, fadeIn: delay })
+        this.url = url
     }
 
-	start() {
-        if (this.div) throw Error(`reentrant call`)
-        this.div = document.createElement('div')
-        this.div.className = 'embed'
-        this.div.style = this.style || ""
-        this.div.innerHTML = this.html
-        document.body.appendChild(this.div)
-        $(this.div).fadeIn(this.delay || 500)
-	}
-
-	stop(callback) {
-        const div = this.div
-		$(div).fadeOut(500, () => {
-            document.querySelector('.embed iframe').src+='';
-            div.remove()
-            callback()    
-        })
-        this.div = null
-	}
-
-    duration() {
-        return this.durationProp || 60000
+    render(div) {
+        div.innerHTML = `<iframe src="${this.url}"></iframe>`
     }
-
-	priority() {
-        if (this.priorityProp) {
-            if (typeof this.priorityProp === 'function') {
-                return this.priorityProp()
-            }
-            return this.priorityProp
-        }
-		return 1
-	}
 }
-
