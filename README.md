@@ -7,6 +7,7 @@ test: https://unipisa.github.io/dm-monitor/?test
 
 Parametri di test nell’URL (vedi `src/config.js`):
 - `?test`: tutte le pagine entrano nella rotazione, con dati di esempio dove previsti;
+  premendo spazio si passa subito a un’altra pagina;
 - `?testSlide=NOME`: mostra solo la pagina con quel nome (`lauree`, `eventi`, `sole`,
   `natale`, `qrcode`, `colloquium`, `problemi`, `alpe-di-siusi`, `cortina`); vale anche
   la posizione nell’elenco in `src/index.js`, contando da 0. Si può combinare con
