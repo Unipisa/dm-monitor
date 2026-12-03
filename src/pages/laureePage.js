@@ -185,9 +185,12 @@ export class LaureePage extends Page {
 		div.innerHTML = this.html()
 	}
 
+	ready() {
+		return this.data.length > 0
+	}
+
 	priority() {
 		this.refresh()
-		if (this.test) return 1
 		if (this.data.length === 0) return 0
 		const time = now().format('HH:mm:ss')
 		return time < '07:00:00' || time > '20:00:00' ? 0.5 : 2

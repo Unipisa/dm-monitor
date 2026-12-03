@@ -214,3 +214,12 @@ test('test mode preloads immediately and reuses the buffer until the date change
     assert.equal(video.src, undefined)
     assert.match(page.video.src, /day=2026-10-29$/)
 })
+
+test('without persistence it remembers the daily viewing only in memory', () => {
+    const page = new SolarPage({ persist: false })
+    page.start()
+    page.stop()
+    assert.equal(storage.size, 0)
+    assert.equal(page.priority(), 0)
+    assert.equal(new SolarPage().priority(), 3)
+})

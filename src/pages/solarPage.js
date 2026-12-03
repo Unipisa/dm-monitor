@@ -6,7 +6,9 @@ const STORAGE_KEY = 'dm-monitor.solar.lastShownDay'
 
 // Video del Sole (NASA/SDO), a tutto schermo e senza dissolvenze, una volta al giorno.
 export class SolarPage extends Page {
-    constructor({ test = false } = {}) {
+    // test: precarica subito e non tiene conto dell'ora né delle visualizzazioni
+    // persist: ricorda in localStorage il giorno dell'ultima visualizzazione
+    constructor({ test = false, persist = true } = {}) {
         super({
             name: 'sole', tag: 'figure', className: 'solar-page', fullscreen: true,
             fadeIn: 0, fadeOut: 0,
@@ -14,6 +16,7 @@ export class SolarPage extends Page {
             duration: 55000,
         })
         this.test = test
+        this.persist = persist
         this.lastShownDay = null
         this.video = null
         this.videoDay = null
@@ -76,7 +79,7 @@ export class SolarPage extends Page {
         if (!this.test && !this.div) {
             if (this.wasShown(day)) return
             this.lastShownDay = day
-            try {
+            if (this.persist) try {
                 localStorage.setItem(STORAGE_KEY, day)
             } catch {
                 // The in-memory date still prevents repeats if storage is unavailable.

@@ -137,7 +137,13 @@ async function cycleScreen() {
         }
     }
 
-    const priority = pages.map(p => p.priority())
+    // la priorità si calcola sempre, perché alcune pagine ne approfittano per
+    // aggiornarsi; in modalità test tutte le pagine pronte valgono 1
+    const priority = pages.map(p => {
+        const value = p.priority()
+        if (!p.ready()) return 0
+        return TEST ? 1 : value
+    })
     const total = priority.reduce((a, b) => a + b, 0)
     if (total === 0) {
         // nothing to show!

@@ -20,3 +20,5 @@ const params = new URLSearchParams(globalThis.location?.search ?? '')
 export const TEST = params.has('test')
 export const TEST_SLIDE = params.get('testSlide')
 export const TEST_TIME = params.get('testTime')
+// è attivo almeno un parametro di test: niente scritture persistenti
+export const ANY_TEST = TEST || TEST_SLIDE !== null || TEST_TIME !== null

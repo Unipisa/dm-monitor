@@ -81,9 +81,8 @@ export class EventsAndVisitorsPage extends Page {
         div.intervals.forEach(clearInterval)
     }
 
-    priority() {
-        if (!this.lastUpdate) return 0
-        return 1
+    ready() {
+        return this.lastUpdate !== null
     }
 }
 

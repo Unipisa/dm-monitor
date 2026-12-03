@@ -11,7 +11,10 @@ import { EFFECT_DURATION } from '../config.js'
 //   start()          mostra la pagina
 //   stop(callback)   la nasconde e chiama callback quando è stata rimossa
 //   duration()       tempo minimo (ms) di permanenza sullo schermo
-//   priority()       probabilità relativa di essere scelta (0: mai)
+//   ready()          se la pagina può essere mostrata (es. dati arrivati)
+//   priority()       probabilità relativa di essere scelta (0: mai); in
+//                    modalità test lo scheduler la ignora e dà a tutte le
+//                    pagine pronte la stessa probabilità
 //
 // Le sottoclassi ridefiniscono di norma solo:
 //   render(div)      riempie il contenitore, già inserito nel documento
@@ -75,6 +78,10 @@ export class Page {
 
     duration() {
         return this.durationProp
+    }
+
+    ready() {
+        return true
     }
 
     priority() {

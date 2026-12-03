@@ -109,7 +109,7 @@ test('keeps example data available in test mode without a real session', async (
     fetch.mock.mockImplementation(async () => ({ ok: true, json: async () => ({ data: [] }) }))
     const page = new LaureePage({ test: true })
     await page.refresh()
-    assert.equal(page.priority(), 1)
+    assert.equal(page.ready(), true)
     assert.ok(page.data.length > 0)
 })
 
