@@ -1,22 +1,24 @@
 import { TIMEZONE } from '../config.js'
 import QRCode from 'qrcode';
+import { Page } from './Page.js';
 
-export class QRCodePage {
-    constructor({ start, end, test, title, url, iconUrl, priority, duration = 20000 }) {
+// Codice QR verso url, con titolo e icona centrale facoltativa.
+// start/end (ora di Roma, facoltativi) limitano il periodo in cui è mostrato.
+export class QRCodePage extends Page {
+    constructor({ name = 'qrcode', start, end, test, title, url, iconUrl, priority = 0.2, duration = 20000 }) {
+        super({ name, className: 'qrcode', priority, duration });
         this.test = test;
         this.title = title || "Scansiona il codice QR";
         this.url = url;
         this.iconUrl = iconUrl;
-        this.priorityProp = priority || 0.2;
-        this.durationMs = duration;
         this.start_moment = start ? moment.tz(start, TIMEZONE).unix() : null;
         this.end_moment = end ? moment.tz(end, TIMEZONE).unix() : null;
-        this.div = null;
     }
 
     html() {
         return `
-<h1 class="text-center text-primary mt-5" style="font-size: 3rem;">${this.title}</h1>            <div class="row justify-content-center align-items-center mt-4">
+            <h1 class="text-center text-primary mt-5" style="font-size: 3rem;">${this.title}</h1>
+            <div class="row justify-content-center align-items-center mt-4">
                 <div class="col-auto text-center">
                     <canvas class="qrcode-canvas"></canvas>
                 </div>
@@ -24,22 +26,9 @@ export class QRCodePage {
         `;
     }
 
-    start() {
-        if (this.div) {
-            throw Error('reentrant call!');
-        }
-
-        this.div = document.createElement('div');
-        this.div.className = 'qrcode';
-        this.div.innerHTML = this.html();
-        document.body.appendChild(this.div);
-
-        const canvas = this.div.querySelector('.qrcode-canvas');
-        if (canvas) {
-            this.renderQRCode(canvas);
-        }
-
-        $(this.div).fadeIn();
+    render(div) {
+        div.innerHTML = this.html();
+        this.renderQRCode(div.querySelector('.qrcode-canvas'));
     }
 
     renderQRCode(canvas) {
@@ -101,22 +90,11 @@ export class QRCodePage {
         ctx.closePath();
     }
 
-    stop(callback) {
-        $(this.div).fadeOut(500, () => {
-            if (this.div) {
-                this.div.remove();
-                this.div = null;
-            }
-            if (callback) callback();
-        });
-    }
-
-    duration() {
-        return this.durationMs;
-    }
-
     priority() {
         if (this.test) return 1;
-        return this.priorityProp;
+        const now = moment().unix();
+        if (this.start_moment !== null && now < this.start_moment) return 0;
+        if (this.end_moment !== null && now > this.end_moment) return 0;
+        return super.priority();
     }
 }
