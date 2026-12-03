@@ -1,4 +1,5 @@
 import { CAPS_SCHEDULE_URL, TEST_TIME, TIMEZONE } from '../config.js'
+import { Page } from './Page.js'
 
 const example_data = [
 	{
@@ -44,12 +45,12 @@ const example_data = [
 	},
 ]
 
-export class LaureePage {
+export class LaureePage extends Page {
 	constructor({ test = false } = {}) {
+		super({ name: 'lauree', className: 'lauree' })
 		this.test = test
 		this.title = "Appello di laurea"
 		this.data = test ? example_data : []
-		this.div = null
 		this.day = null
 		this.loadingDay = null
 		this.nextRefresh = 0
@@ -177,28 +178,11 @@ export class LaureePage {
 
 	start() {
 		this.refresh()
-		if (this.div) throw Error('reentrant call!')
-		this.div = document.createElement('div')
-		this.div.className = 'lauree'
-		this.div.innerHTML = this.html()
-		document.body.appendChild(this.div)
-		$(this.div).fadeIn()
+		super.start()
 	}
 
-	stop(callback) {
-		if (!this.div) {
-			callback()
-			return
-		}
-		$(this.div).fadeOut(500, () => {
-			this.div.remove()
-			this.div = null
-			callback()
-		})
-	}
-
-	duration() {
-		return 20000
+	render(div) {
+		div.innerHTML = this.html()
 	}
 
 	priority() {
