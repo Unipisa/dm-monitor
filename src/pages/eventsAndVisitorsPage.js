@@ -1,3 +1,4 @@
+import moment from 'moment-timezone'
 import { MANAGE_API_URL, TIMEZONE } from '../config.js'
 import { Page } from './Page.js'
 import { now } from '../lib/time.js'
@@ -309,7 +310,6 @@ async function loadNews() {
         return
     }
     // remove past news
-    news = news.filter(n => (true || moment(n.date_gmt).utc().unix() >= moment().utc().unix()))
     news = news.filter((n, i) => i < 10)
 
     function render(n,i,lst) {

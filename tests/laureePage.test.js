@@ -4,26 +4,16 @@ import { LaureePage } from '../src/pages/laureePage.js'
 
 const schedule = [{ room: 'Aula Magna', events: [{ time: '9:00', name: 'Mario Rossi', type: 'LT' }] }]
 let now
-let originalMoment
 
 beforeEach(() => {
+    // anche moment legge l'ora da Date.now
     now = new Date('2026-10-28T10:00:00Z').getTime()
-    originalMoment = globalThis.moment
-    globalThis.moment = () => ({
-        tz(timeZone) {
-            assert.equal(timeZone, 'Europe/Rome')
-            return { format: pattern => pattern === 'HH:mm:ss'
-                ? new Date(now).toLocaleTimeString('it-IT', { timeZone, hour12: false })
-                : new Date(now).toLocaleDateString('en-CA', { timeZone }) }
-        },
-    })
     mock.method(Date, 'now', () => now)
     mock.method(console, 'error', () => {})
     mock.method(globalThis, 'fetch', async () => ({ ok: true, json: async () => ({ data: schedule }) }))
 })
 
 afterEach(() => {
-    globalThis.moment = originalMoment
     mock.restoreAll()
 })
 

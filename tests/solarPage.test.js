@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, mock, test } from 'node:test'
 import { SolarPage } from '../src/pages/solarPage.js'
+import { setClock } from '../src/lib/time.js'
 
 let day
 let time
@@ -20,10 +21,7 @@ beforeEach(() => {
     storage = new Map()
     elements = []
     timeout = null
-    install('moment', () => ({ tz(zone) {
-        assert.equal(zone, 'Europe/Rome')
-        return { format: pattern => pattern === 'YYYY-MM-DD' ? day : time }
-    } }))
+    setClock(() => ({ format: pattern => pattern === 'YYYY-MM-DD' ? day : time }))
     install('localStorage', {
         getItem: key => storage.get(key) ?? null,
         setItem: (key, value) => storage.set(key, value),
@@ -47,6 +45,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+    setClock()
     mock.restoreAll()
     for (const [name, descriptor] of originals) {
         if (descriptor) Object.defineProperty(globalThis, name, descriptor)
