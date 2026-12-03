@@ -1,18 +1,13 @@
-import { TIMEZONE } from '../config.js'
 import QRCode from 'qrcode';
 import { Page } from './Page.js';
 
 // Codice QR verso url, con titolo e icona centrale facoltativa.
-// start/end (ora di Roma, facoltativi) limitano il periodo in cui è mostrato.
 export class QRCodePage extends Page {
-    constructor({ name = 'qrcode', start, end, test, title, url, iconUrl, priority = 0.2, duration = 20000 }) {
+    constructor({ name = 'qrcode', title, url, iconUrl, priority = 0.2, duration = 20000 }) {
         super({ name, className: 'qrcode', priority, duration });
-        this.test = test;
         this.title = title || "Scansiona il codice QR";
         this.url = url;
         this.iconUrl = iconUrl;
-        this.start_moment = start ? moment.tz(start, TIMEZONE).unix() : null;
-        this.end_moment = end ? moment.tz(end, TIMEZONE).unix() : null;
     }
 
     html() {
@@ -88,13 +83,5 @@ export class QRCodePage extends Page {
         ctx.arcTo(x, y + height, x, y);
         ctx.arcTo(x, y, x + width, y, radius);
         ctx.closePath();
-    }
-
-    priority() {
-        if (this.test) return 1;
-        const now = moment().unix();
-        if (this.start_moment !== null && now < this.start_moment) return 0;
-        if (this.end_moment !== null && now > this.end_moment) return 0;
-        return super.priority();
     }
 }
