@@ -13,6 +13,11 @@ body {
     background-repeat: no-repeat;
     background-position: right 50px bottom 50px;
     background-size: 400px;
+    /* gli elementi position: fixed (orologio, versione, notizie, pagine a tutto
+       schermo) si posizionano rispetto al body invece che alla finestra: così
+       restano al loro posto anche quando la pagina è ridimensionata
+       (vedi fitToWindow in src/utils.js) */
+    contain: layout;
 }
 
 /* pagine a tutto schermo: coprono anche la barra superiore (vedi src/pages/Page.js) */
