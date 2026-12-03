@@ -5,7 +5,7 @@ import { EventsAndVisitorsPage } from './pages/eventsAndVisitorsPage'
 import { FractalXmasPage } from './pages/fractalXmasPage'
 import { FullScreenImagePage } from './pages/fullscreenImagePage'
 import { LaureePage } from './pages/laureePage'
-import { setupInterval } from './utils'
+import { fitToWindow, setupInterval } from './utils'
 import { QRCodePage } from './pages/qrcodePage'
 import { SolarPage } from './pages/solarPage'
 
@@ -84,6 +84,8 @@ const pages = [
 ]
 
 function startLoop() {
+    fitToWindow()
+    window.addEventListener('resize', fitToWindow)
 
     document.getElementById('version').textContent = `dm-monitor v${VERSION}`
 
