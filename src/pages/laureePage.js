@@ -189,10 +189,20 @@ export class LaureePage extends Page {
 		return this.data.length > 0
 	}
 
+	// Priorità piena da un'ora prima della prima discussione a due ore dopo
+	// l'inizio dell'ultima (estremi inclusi), ridotta nel resto della giornata.
 	priority() {
 		this.refresh()
 		if (this.data.length === 0) return 0
-		const time = now().format('HH:mm:ss')
-		return time < '07:00:00' || time > '20:00:00' ? 0.5 : 2
+		const times = this.data
+			.flatMap(room => room.events)
+			.filter(event => typeof event.time === 'string' && /^\d{1,2}:\d{2}$/.test(event.time))
+			.map(event => this.timeToMinutes(event.time))
+		if (times.length === 0) return 0.5
+		const t = now()
+		const current = t.hours() * 60 + t.minutes() + t.seconds() / 60
+		const start = Math.min(...times) - 60
+		const end = Math.max(...times) + 120
+		return start <= current && current <= end ? 2 : 0.5
 	}
 }

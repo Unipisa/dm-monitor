@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { afterEach, beforeEach, mock, test } from 'node:test'
 import { LaureePage } from '../src/pages/laureePage.js'
 
-const schedule = [{ room: 'Aula Magna', events: [{ time: '9:00', name: 'Mario Rossi', type: 'LT' }] }]
+const schedule = [{ room: 'Aula Magna', events: [{ time: '10:30', name: 'Mario Rossi', type: 'LT' }] }]
 let now
 
 beforeEach(() => {
@@ -146,13 +146,21 @@ test('renders names from CAPS as text and updates an already visible page', asyn
     assert.ok(page.div.innerHTML.startsWith('<h1>Lauree &lt;autunno&gt; &amp; speciali — 28 ottobre 2026</h1>'))
 })
 
-test('reduces priority before 07:00 and after 20:00 in Rome only with a schedule', async () => {
+test('full priority from one hour before the first discussion to two hours after the last starts', async () => {
+    fetch.mock.mockImplementation(async () => ({ ok: true, json: async () => ({ data: [
+        { room: 'Aula Magna', events: [
+            { time: '9:30', name: 'A', type: 'LT' },
+            { html: '&dash;' },
+            { time: '14:50', name: 'B', type: 'LM' },
+        ] },
+        { room: 'Aula Seminari', events: [{ time: '10:10', name: 'C', type: 'LT' }] },
+    ] }) }))
     for (const [time, expected] of [
-        ['06:59:59', 0.5],
-        ['07:00:00', 2],
-        ['19:59:59', 2],
-        ['20:00:00', 2],
-        ['20:00:01', 0.5],
+        ['08:29:59', 0.5],
+        ['08:30:00', 2],
+        ['12:00:00', 2],
+        ['16:50:00', 2],
+        ['16:50:01', 0.5],
         ['23:59:59', 0.5],
     ]) {
         now = new Date(`2026-10-28T${time}+01:00`).getTime()
