@@ -146,6 +146,20 @@ test('renders names from CAPS as text and updates an already visible page', asyn
     assert.ok(page.div.innerHTML.startsWith('<h1>Lauree &lt;autunno&gt; &amp; speciali — 28 ottobre 2026</h1>'))
 })
 
+test('shows the floor of known rooms when CAPS omits it', () => {
+    const page = new LaureePage()
+    for (const [room, floor] of [
+        ['Aula Magna', 'Piano terra'],
+        ['Aula Riunioni', 'Primo piano'],
+        ['Sala Riunioni', 'Primo piano'],
+        ['Aula Seminari', 'Primo piano'],
+        ['Sala Seminari', 'Primo piano'],
+    ]) {
+        page.data = [{ room, events: [] }]
+        assert.ok(page.html().includes(`badge-primary">${floor}</span>`), room)
+    }
+})
+
 test('full priority from one hour before the first discussion to two hours after the last starts', async () => {
     fetch.mock.mockImplementation(async () => ({ ok: true, json: async () => ({ data: [
         { room: 'Aula Magna', events: [

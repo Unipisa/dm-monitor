@@ -147,8 +147,10 @@ export class LaureePage extends Page {
 			let floor = room.floor;
 			if (!floor) {
 				switch(room.room) {
-					case "Aula Riunioni": floor = "Primo piano"; break;
-					case "Aula Seminari": floor = "Primo piano"; break;
+					case "Aula Riunioni":
+					case "Sala Riunioni": floor = "Primo piano"; break;
+					case "Aula Seminari":
+					case "Sala Seminari": floor = "Primo piano"; break;
 					case "Aula Magna": floor = "Piano terra"; break;
 				}
 			}
