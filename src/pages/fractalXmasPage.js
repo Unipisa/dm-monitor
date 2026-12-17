@@ -1,7 +1,8 @@
 import { now } from '../lib/time.js'
+import { Xmas } from '../lib/xmas.js'
 import { Page } from './Page.js'
 
-// Fiocchi di neve frattali (Xmas da paolini.github.io/fractal-xmas, caricato in index.html).
+// Fiocchi di neve frattali (vedi src/lib/xmas.js).
 export class FractalXmasPage extends Page {
     constructor() {
         super({ name: 'natale', className: 'xmas', duration: 40000 })
