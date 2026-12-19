@@ -1,8 +1,8 @@
-import { now } from '../lib/time.js'
 import { Xmas } from '../lib/xmas.js'
 import { Page } from './Page.js'
 
-// Fiocchi di neve frattali (vedi src/lib/xmas.js).
+// Fiocchi di neve frattali (vedi src/lib/xmas.js); i periodi in cui
+// compaiono sono nelle configurazioni di dm-manager.
 export class FractalXmasPage extends Page {
     constructor() {
         super({ name: 'natale', className: 'xmas', duration: 40000 })
@@ -20,13 +20,5 @@ export class FractalXmasPage extends Page {
 
     onStop(div) {
         div.xmas.stop()
-    }
-
-    priority() {
-        // attivo dall'8 dicembre al 6 gennaio, con priorità alta dal 24 dicembre
-        const date = now().format('MM-DD')
-        if (date >= '12-24' || date <= '01-06') return 10
-        if (date >= '12-08') return 0.5
-        return 0
     }
 }

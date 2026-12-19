@@ -7,42 +7,70 @@ test: https://unipisa.github.io/dm-monitor/?test
 
 Premendo spazio si passa subito a un’altra pagina; gli altri tasti sono ignorati.
 
-Parametri di test nell’URL (vedi `src/config.js`):
-- `?test`: tutte le pagine entrano nella rotazione, con dati di esempio dove previsti;
-- `?testSlide=NOME`: mostra solo la pagina con quel nome (`lauree`, `eventi`, `sole`,
-  `natale`, `qrcode`, `colloquium`, `problemi`, `alpe-di-siusi`, `cortina`); vale anche
-  la posizione nell’elenco in `src/index.js`, contando da 0. Si può combinare con
-  `?test`, ad esempio `?test&testSlide=sole`;
-- `?testTime=2026-12-24T12:00` (oppure `?testTime=12:00` per oggi): l’orologio parte
-  dall’istante indicato e poi scorre normalmente; vale per tutte le pagine. Senza `?test`
-  mostra la rotazione reale di quel momento.
+## Configurazione
 
-La pagina delle lauree interroga CAPS per la data corrente nel fuso Europe/Rome
-e compare nella rotazione solo se ci sono discussioni programmate, con priorità 2
-dalle 07:00 alle 20:00 e 0,5 prima e dopo (sempre nel fuso Europe/Rome). Il controllo
-parte dal ciclo principale, al massimo ogni cinque minuti e al cambio di giorno;
-il titolo riporta automaticamente la data e usa il nome fornito da CAPS, se presente.
-In attesa del formato definitivo dell’API (Unipisa/caps#192), sono supportati i
-campi opzionali `title` o `name` nella risposta, oppure `sessions[].name` per più
-sessioni; altrimenti si usa “Appello di laurea”. In modalità test, se il calendario è
-vuoto o non disponibile, vengono mostrati dati di esempio.
+Le pagine in rotazione, i loro pesi, le durate e i periodi in cui compaiono si
+configurano in dm-manager (menu **Monitor**, solo admin). dm-monitor legge
+`/api/v0/public/monitor` all’avvio e ogni due minuti; le modifiche valgono
+dal ciclo successivo, senza interrompere la pagina sullo schermo. Se dm-manager
+non risponde si usa l’ultima configurazione ricevuta (salvata in
+`localStorage`) oppure quella inclusa nel build (`src/defaultConfig.js`).
 
-La pagina del Sole può comparire nella rotazione fra le 12:00 e le 12:05
-(Europe/Rome), una sola volta al giorno, per non più di un minuto. Mostra il
-filmato aggiornato delle ultime 48 ore di NASA/SDO nel canale AIA 94 Å, senza
-titolo né didascalia. La data dell’ultima visualizzazione è conservata in
-`localStorage`, così un ricaricamento non la ripropone nello stesso browser.
-Il precaricamento parte dalle 11:55 senza avviare la riproduzione; in modalità
-test parte subito e il video viene riutilizzato fra una visualizzazione e l’altra.
-La selezione resta casuale; un errore del video non provoca nuovi tentativi nella
-giornata. Con `?test=1` la pagina entra nella rotazione a qualsiasi ora e può
-ricomparire; per un’anteprima diretta usare `?test&testSlide=sole`. Le anteprime non
-consumano la visualizzazione giornaliera.
+Ogni configurazione vale quando valgono tutte le sue condizioni (date, orari,
+giorni della settimana, minuto; fuso Europe/Rome). Le configurazioni sono
+indipendenti: se ne valgono più di una, i pesi si sommano. Lo scheduler ne
+estrae una con probabilità proporzionale al peso e mostra la sua pagina per la
+durata indicata; se esce la pagina già sullo schermo, resta lì. Le
+configurazioni con lo stesso tipo, nome e parametri usano la stessa pagina.
+
+I tipi di pagina sono in `src/pageTypes.js`:
+- `natale`, `eventi`: nessun parametro;
+- `lauree`: compare solo nei giorni con discussioni in CAPS (data corrente nel
+  fuso Europe/Rome). Il peso vale `activeWeight` da `marginBefore` minuti
+  prima della prima discussione a `marginAfter` minuti dopo l’inizio
+  dell’ultima, il peso della configurazione nel resto della giornata. Il
+  titolo riporta la data e usa il nome fornito da CAPS, se presente (campi
+  opzionali `title` o `name`, oppure `sessions[].name`; altrimenti “Appello di
+  laurea”). In modalità test, se il calendario è vuoto o non disponibile,
+  vengono mostrati dati di esempio;
+- `sole`: filmato aggiornato delle ultime 48 ore di NASA/SDO nel canale
+  AIA 94 Å, senza titolo né didascalia. Il video si precarica cinque minuti
+  prima che una configurazione del sole diventi attiva e si scarica quando
+  nessuna lo è più;
+- `embed` (`url`, `style`, `delay`), `image` (`image`), `qrcode` (`url`, `title`);
+- `generic`: una pagina registrata per nome in `GENERIC_PAGES`
+  (`src/pageTypes.js`), con opzioni JSON libere. Serve a configurare subito una
+  pagina nuova di dm-monitor, anche prima che dm-manager ne conosca il tipo.
+
+Le configurazioni di tipo o nome sconosciuto sono ignorate (con un avviso in
+console).
+
+## Parametri di test nell’URL
+
+Vedi `src/config.js`:
+- `?test`: tutte le pagine configurate entrano nella rotazione con lo stesso
+  peso, a qualunque ora, con dati di esempio dove previsti;
+- `?testSlide=NOME`: mostra solo la pagina con quel nome (`lauree`, `eventi`,
+  `sole`, `natale`, `qrcode`, `problemi`, `alpe-di-siusi`, `cortina`, …);
+  vale anche la posizione fra le configurazioni, contando da 0. Si può
+  combinare con `?test`, ad esempio `?test&testSlide=sole`;
+- `?testTime=2026-12-24T12:00` (oppure `?testTime=12:00` per oggi): l’orologio
+  parte dall’istante indicato e poi scorre normalmente; vale per tutte le
+  pagine. Senza `?test` mostra la rotazione reale di quel momento;
+- `?config=local`: ignora dm-manager e usa la configurazione inclusa nel build.
+
+Con un parametro di test la configurazione ricevuta non viene salvata.
 
 ## Development
 
 ```
 npm run dev
+```
+
+Per usare un dm-manager locale (ad esempio con il backend sulla porta 8000):
+
+```
+MANAGE_API_URL=http://localhost:8000/api/v0 npm run dev
 ```
 
 ## Build

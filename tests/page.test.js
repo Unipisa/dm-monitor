@@ -97,10 +97,8 @@ test('stop on a page that is not shown just calls back', () => {
     assert.equal(callback.mock.callCount(), 1)
 })
 
-test('priority accepts a number or a function; duration has a default', () => {
-    assert.equal(new Page().priority(), 1)
-    assert.equal(new Page({ priority: 0.2 }).priority(), 0.2)
-    assert.equal(new Page({ priority: () => 3 }).priority(), 3)
+test('the weight comes from the configuration; duration has a default', () => {
+    assert.equal(new Page().weightFor({ weight: 0.2 }), 0.2)
     assert.equal(new Page().duration(), 20000)
     assert.equal(new Page({ duration: 60000 }).duration(), 60000)
     assert.equal(new Page().ready(), true)

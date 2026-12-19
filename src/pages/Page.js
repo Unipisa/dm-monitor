@@ -7,19 +7,22 @@ import { EFFECT_DURATION } from '../config.js'
 //   - a tutto schermo (fullscreen: true): coprono anche la barra
 //     (classe CSS page-fullscreen).
 //
-// Lo scheduler (src/index.js) usa solo:
-//   start()          mostra la pagina
-//   stop(callback)   la nasconde e chiama callback quando è stata rimossa
-//   duration()       tempo minimo (ms) di permanenza sullo schermo
-//   ready()          se la pagina può essere mostrata (es. dati arrivati)
-//   priority()       probabilità relativa di essere scelta (0: mai); in
-//                    modalità test lo scheduler la ignora e dà a tutte le
-//                    pagine pronte la stessa probabilità
+// Quando e con quale peso una pagina compare lo decidono le configurazioni di
+// dm-manager (vedi src/lib/scheduler.js). Lo scheduler usa solo:
+//   start()            mostra la pagina
+//   stop(callback)     la nasconde e chiama callback quando è stata rimossa
+//   ready()            se la pagina può essere mostrata (es. dati arrivati)
+//   weightFor(config)  peso della pagina per una configurazione attiva; di
+//                      norma config.weight, ma una pagina può usare i propri
+//                      dati (es. le lauree, secondo gli orari di CAPS)
+//   prepare(soon)      avviso: soon è vero se la pagina può essere scelta
+//                      nei prossimi minuti (es. per precaricare un video)
+// La durata viene dalla configurazione; duration() è quella predefinita.
 //
 // Le sottoclassi ridefiniscono di norma solo:
 //   render(div)      riempie il contenitore, già inserito nel documento
 //   onStop(div)      pulizia (intervalli, animazioni, video) a pagina nascosta
-// ed eventualmente priority().
+// ed eventualmente ready(), weightFor() e prepare().
 export class Page {
     constructor({
         name,
@@ -27,7 +30,6 @@ export class Page {
         fullscreen = false,
         tag = 'div',
         style = '',
-        priority = 1,
         duration = 20000,
         fadeIn = EFFECT_DURATION,
         fadeOut = EFFECT_DURATION,
@@ -37,7 +39,6 @@ export class Page {
         this.fullscreen = fullscreen
         this.tag = tag
         this.style = style
-        this.priorityProp = priority
         this.durationProp = duration
         this.fadeIn = fadeIn
         this.fadeOut = fadeOut
@@ -91,10 +92,11 @@ export class Page {
         return true
     }
 
-    priority() {
-        const p = this.priorityProp
-        return typeof p === 'function' ? p() : p
+    weightFor(config) {
+        return config.weight
     }
+
+    prepare(soon) {}
 
     render(div) {}
 

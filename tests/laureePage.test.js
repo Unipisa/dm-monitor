@@ -5,6 +5,10 @@ import { LaureePage } from '../src/pages/laureePage.js'
 const schedule = [{ room: 'Aula Magna', events: [{ time: '10:30', name: 'Mario Rossi', type: 'LT' }] }]
 let now
 
+// configurazione iniziale delle lauree in dm-manager
+const config = { weight: 0.5, params: { activeWeight: 2, marginBefore: 60, marginAfter: 120 } }
+const weight = page => page.weightFor(config)
+
 beforeEach(() => {
     // anche moment legge l'ora da Date.now
     now = new Date('2026-10-28T10:00:00Z').getTime()
@@ -19,9 +23,9 @@ afterEach(() => {
 
 test('activates only after CAPS supplies today’s schedule and generates the Italian title', async () => {
     const page = new LaureePage()
-    assert.equal(page.priority(), 0)
+    assert.equal(weight(page), 0)
     await new Promise(resolve => setImmediate(resolve))
-    assert.equal(page.priority(), 2)
+    assert.equal(weight(page), 2)
     assert.equal(page.title, 'Appello di laurea — 28 ottobre 2026')
     assert.equal(fetch.mock.calls[0].arguments[0], 'https://caps.dm.unipi.it/api/v1/degree_sessions/schedule/2026-10-28')
     assert.equal(fetch.mock.callCount(), 1)
@@ -32,7 +36,7 @@ test('stays inactive for empty calendars and rooms without discussions', async (
         fetch.mock.mockImplementation(async () => ({ ok: true, json: async () => ({ data }) }))
         const page = new LaureePage()
         await page.refresh()
-        assert.equal(page.priority(), 0)
+        assert.equal(weight(page), 0)
     }
 })
 
@@ -40,12 +44,12 @@ test('refreshes after five minutes and deactivates when the calendar is removed'
     const page = new LaureePage()
     await page.refresh()
     now += 5 * 60 * 1000 - 1
-    assert.equal(page.priority(), 2)
+    assert.equal(weight(page), 2)
     assert.equal(fetch.mock.callCount(), 1)
     fetch.mock.mockImplementation(async () => ({ ok: true, json: async () => ({ data: [] }) }))
     now += 1
     await page.refresh()
-    assert.equal(page.priority(), 0)
+    assert.equal(weight(page), 0)
     assert.equal(fetch.mock.callCount(), 2)
 })
 
@@ -54,10 +58,10 @@ test('uses the new Rome date at midnight, clearing yesterday’s calendar immedi
     const page = new LaureePage()
     await page.refresh()
     now += 60 * 1000
-    assert.equal(page.priority(), 0)
+    assert.equal(weight(page), 0)
     assert.equal(fetch.mock.calls[1].arguments[0], 'https://caps.dm.unipi.it/api/v1/degree_sessions/schedule/2026-10-29')
     await new Promise(resolve => setImmediate(resolve))
-    assert.equal(page.priority(), 0.5)
+    assert.equal(weight(page), 0.5)
     assert.equal(page.title, 'Appello di laurea — 29 ottobre 2026')
 })
 
@@ -66,14 +70,14 @@ test('ignores yesterday’s response if it arrives after today’s', async () =>
     fetch.mock.mockImplementationOnce(() => new Promise(resolve => { resolveYesterday = resolve }))
     const page = new LaureePage()
     const pending = page.refresh()
-    page.priority()
+    weight(page)
     assert.equal(fetch.mock.callCount(), 1)
     now += 24 * 60 * 60 * 1000
     fetch.mock.mockImplementation(async () => ({ ok: true, json: async () => ({ data: [] }) }))
     await page.refresh()
     resolveYesterday({ ok: true, json: async () => ({ data: schedule }) })
     await pending
-    assert.equal(page.priority(), 0)
+    assert.equal(weight(page), 0)
 })
 
 test('handles HTTP errors, network errors and invalid data, then retries', async () => {
@@ -87,11 +91,11 @@ test('handles HTTP errors, network errors and invalid data, then retries', async
         fetch.mock.mockImplementation(response)
         now += 5 * 60 * 1000
         await page.refresh()
-        assert.equal(page.priority(), 0)
+        assert.equal(weight(page), 0)
         fetch.mock.mockImplementation(async () => ({ ok: true, json: async () => ({ data: schedule }) }))
         now += 5 * 60 * 1000
         await page.refresh()
-        assert.equal(page.priority(), 2)
+        assert.equal(weight(page), 2)
     }
 })
 
@@ -109,7 +113,7 @@ test('uses an optional CAPS title or name, keeping the date', async () => {
         const page = new LaureePage()
         await page.refresh()
         assert.equal(page.title, 'Sessione autunnale — 28 ottobre 2026')
-        assert.equal(page.priority(), 2)
+        assert.equal(weight(page), 2)
     }
 })
 
@@ -180,8 +184,21 @@ test('full priority from one hour before the first discussion to two hours after
         now = new Date(`2026-10-28T${time}+01:00`).getTime()
         const page = new LaureePage()
         await page.refresh()
-        assert.equal(page.priority(), expected, time)
+        assert.equal(weight(page), expected, time)
         page.data = []
-        assert.equal(page.priority(), 0, `No schedule at ${time}`)
+        assert.equal(weight(page), 0, `No schedule at ${time}`)
     }
+})
+
+test('weights and margins come from the configuration', async () => {
+    // discussione alle 10:30 di Roma; ora 11:00 di Roma
+    const page = new LaureePage()
+    await page.refresh()
+    const custom = { weight: 0.1, params: { activeWeight: 7, marginBefore: 0, marginAfter: 20 } }
+    assert.equal(page.weightFor(custom), 0.1)
+    assert.equal(page.weightFor({ ...custom, params: { ...custom.params, marginAfter: 30 } }), 7)
+    // alle 10:00 mancano 30 minuti: dentro il margine di 30, fuori da quello di 29
+    now -= 60 * 60 * 1000
+    assert.equal(page.weightFor({ ...custom, params: { ...custom.params, marginBefore: 30 } }), 7)
+    assert.equal(page.weightFor({ ...custom, params: { ...custom.params, marginBefore: 29 } }), 0.1)
 })

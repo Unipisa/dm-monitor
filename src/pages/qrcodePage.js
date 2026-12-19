@@ -3,8 +3,8 @@ import { Page } from './Page.js';
 
 // Codice QR verso url, con titolo e icona centrale facoltativa.
 export class QRCodePage extends Page {
-    constructor({ name = 'qrcode', title, url, iconUrl, priority = 0.2, duration = 20000 }) {
-        super({ name, className: 'qrcode', priority, duration });
+    constructor({ name = 'qrcode', title, url, iconUrl, duration = 20000 }) {
+        super({ name, className: 'qrcode', duration });
         this.title = title || "Scansiona il codice QR";
         this.url = url;
         this.iconUrl = iconUrl;
