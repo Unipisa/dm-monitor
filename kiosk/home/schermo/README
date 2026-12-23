@@ -120,6 +120,34 @@ exec cage -s -- firefox --kiosk https://unipisa.github.io/dm-monitor
   version.json. I secret SSH_PRIV_KEY, SSH_PUB_KEY e HOSTNAME non sono più
   usati da questo workflow. Non occorre modificare lo script kiosk.sh.
 
+* Riavvio automatico se lo schermo è bloccato:
+  Ogni minuto dm-monitor-watchdog controlla che Cage e Firefox siano attivi,
+  che il processo che disegna la pagina esista e lavori, e che la memoria non
+  stia finendo. Dopo tre controlli falliti di seguito riavvia il kiosk, al
+  massimo tre volte in un'ora. Non rileva una pagina visibile ma sbagliata.
+  Le metriche dm_monitor_kiosk_* (stato, riavvii per causa, memoria della
+  pagina, ora del controllo) sono esposte da prometheus-node-exporter, porta
+  9100; l'accesso va limitato a nagios-proxy (131.114.10.87).
+
+  Installazione o aggiornamento (dalla radice del repository, sul kiosk):
+
+    sudo install -D -m 644 -t /etc/systemd/system/prometheus-node-exporter.service.d kiosk/etc/systemd/system/prometheus-node-exporter.service.d/access.conf
+    sudo apt install -y python3 prometheus-node-exporter
+    sudo install -m 755 kiosk/usr/local/bin/dm-monitor-watchdog /usr/local/bin/
+    sudo install -m 644 kiosk/etc/systemd/system/dm-monitor-watchdog.service /etc/systemd/system/
+    sudo install -m 644 kiosk/etc/systemd/system/dm-monitor-watchdog.timer /etc/systemd/system/
+    sudo systemctl daemon-reload
+    sudo systemctl enable --now dm-monitor-watchdog.timer
+
+  Verifica (la prima mostra solo la diagnosi, senza riavviare):
+
+    sudo dm-monitor-watchdog --check
+    journalctl -u dm-monitor-watchdog.service -n 20 --no-pager
+
+  Disattivazione:
+
+    sudo systemctl disable --now dm-monitor-watchdog.timer
+
 * Riavviare il sistema:
   Comando:
     sudo reboot

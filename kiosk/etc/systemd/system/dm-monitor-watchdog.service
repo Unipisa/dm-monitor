@@ -1,0 +1,13 @@
+[Unit]
+Description=Riavvia il kiosk di dm-monitor se è bloccato
+
+[Service]
+Type=oneshot
+StateDirectory=dm-monitor-watchdog
+ExecStart=/usr/local/bin/dm-monitor-watchdog
+TimeoutStartSec=90
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=-/var/lib/prometheus/node-exporter

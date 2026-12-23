@@ -1,0 +1,242 @@
+#!/usr/bin/python3
+"""Rileva se il kiosk è bloccato, lo riavvia ed espone le metriche a Prometheus.
+
+Eseguito ogni minuto da dm-monitor-watchdog.timer (root). Il kiosk è guasto se:
+  no_cage     Cage non è in esecuzione (e kiosk.sh non sta aspettando la rete)
+  no_firefox  Cage è attivo ma Firefox no
+  tab_dead    Firefox è attivo ma manca il processo che disegna la pagina, ad
+              esempio ucciso dal kernel per memoria esaurita
+  tab_frozen  il processo della pagina c'è ma non lavora: l'orologio, che
+              cambia ogni secondo, è fermo
+  low_memory  la memoria sta finendo: si riavvia prima che la pagina muoia
+"""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import pwd
+import signal
+import subprocess
+import sys
+import time
+
+
+REASONS = ("no_cage", "no_firefox", "tab_dead", "tab_frozen", "low_memory")
+TAB = "Isolated Web Co"  # nome troncato a 15 caratteri dal kernel
+
+FAILURES_BEFORE_RESTART = 3  # controlli falliti consecutivi (uno al minuto)
+STARTUP_SECONDS = 180  # tempo concesso a Firefox per caricare la pagina
+MAX_RESTARTS_PER_HOUR = 3
+SAMPLE_SECONDS = 10
+MIN_BUSY_NS = 1_000_000  # 1 ms di CPU del thread principale nel campione
+MIN_FREE_KB = 1_500_000  # RAM disponibile + swap libera
+
+
+def processes(uid, proc=Path("/proc")):
+    """{pid: nome} dei processi dell'utente."""
+    found = {}
+    for entry in proc.iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            if entry.stat().st_uid == uid:
+                found[int(entry.name)] = (entry / "comm").read_text().strip()
+        except OSError:
+            pass  # terminato nel frattempo
+    return found
+
+
+def age_seconds(pid, proc=Path("/proc")):
+    # dopo il nome fra parentesi, starttime è il ventesimo campo
+    fields = (proc / str(pid) / "stat").read_text().rpartition(")")[2].split()
+    uptime = float((proc / "uptime").read_text().split()[0])
+    return uptime - int(fields[19]) / os.sysconf("SC_CLK_TCK")
+
+
+def main_thread_ns(pid, proc=Path("/proc")):
+    """Tempo di CPU del thread principale, quello che esegue il JavaScript."""
+    try:
+        return int((proc / str(pid) / "schedstat").read_text().split()[0])
+    except (OSError, IndexError, ValueError):
+        return None
+
+
+def free_kb(proc=Path("/proc")):
+    values = {}
+    for line in (proc / "meminfo").read_text().splitlines():
+        name, _, rest = line.partition(":")
+        values[name] = int(rest.split()[0])
+    return values["MemAvailable"] + values["SwapFree"]
+
+
+def tab_memory_kb(uid, proc=Path("/proc")):
+    """Memoria (RAM e swap) dei processi che disegnano le pagine web."""
+    total = 0
+    for pid, name in processes(uid, proc).items():
+        if name != TAB:
+            continue
+        try:
+            for line in (proc / str(pid) / "status").read_text().splitlines():
+                if line.startswith(("RssAnon:", "RssShmem:", "VmSwap:")):
+                    total += int(line.split()[1])
+        except OSError:
+            pass
+    return total
+
+
+def diagnose(uid):
+    """None se il kiosk funziona, "starting" se sta partendo, o il guasto."""
+    running = processes(uid)
+    names = set(running.values())
+    if "cage" not in names:
+        return "starting" if "kiosk.sh" in names else "no_cage"
+
+    cage = min(pid for pid, name in running.items() if name == "cage")
+    try:
+        if age_seconds(cage) < STARTUP_SECONDS:
+            return "starting"
+    except OSError:
+        return "starting"  # Cage è appena terminato: decide il prossimo giro
+
+    if "firefox-esr" not in names:
+        return "no_firefox"
+    tabs = [pid for pid, name in running.items() if name == TAB]
+    if not tabs:
+        return "tab_dead"
+    if free_kb() < MIN_FREE_KB:
+        return "low_memory"
+
+    before = {pid: main_thread_ns(pid) for pid in tabs}
+    time.sleep(SAMPLE_SECONDS)
+    after = {pid: main_thread_ns(pid) for pid in tabs}
+    pairs = [(before[p], after[p]) for p in tabs if None not in (before[p], after[p])]
+    if not pairs:
+        return "tab_dead"
+    if all(end - start < MIN_BUSY_NS for start, end in pairs):
+        return "tab_frozen"
+    return None
+
+
+def signal_all(pids, signum):
+    for pid in pids:
+        try:
+            os.kill(pid, signum)
+        except ProcessLookupError:
+            pass
+
+
+def restart(uid):
+    """Chiude Cage e Firefox: getty rifà l'autologin e riavvia il kiosk."""
+    # solo i processi di adesso: la nuova sessione parte subito
+    old = {pid: name for pid, name in processes(uid).items()
+           if name in ("cage", "firefox-esr")}
+    cage = [pid for pid, name in old.items() if name == "cage"]
+    if not cage:
+        subprocess.run(["/usr/bin/systemctl", "restart", "getty@tty1.service"],
+                       check=True, timeout=30)
+        return
+    signal_all(cage, signal.SIGTERM)
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        current = processes(uid)
+        if not any(current.get(pid) == name for pid, name in old.items()):
+            return
+        time.sleep(0.5)
+    current = processes(uid)
+    signal_all([pid for pid, name in old.items() if current.get(pid) == name],
+               signal.SIGKILL)
+
+
+def write_atomic(path, text):
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(text, encoding="utf-8")
+    temporary.chmod(0o644)
+    temporary.replace(path)
+
+
+def load_state(path):
+    state = {"failures": 0, "restarts": {}, "recent": []}
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        state.update({key: saved[key] for key in state
+                      if isinstance(saved.get(key), type(state[key]))})
+    except (OSError, ValueError, AttributeError):
+        pass  # primo avvio o file rovinato
+    return state
+
+
+def metrics(status, state, now, memory_kb):
+    lines = [
+        "# HELP dm_monitor_kiosk_healthy 1 se il kiosk mostra la pagina, 0 se e' guasto o in avvio.",
+        "# TYPE dm_monitor_kiosk_healthy gauge",
+        f"dm_monitor_kiosk_healthy {int(status is None)}",
+        "# HELP dm_monitor_kiosk_restarts_total Riavvii del kiosk eseguiti dal watchdog, per causa.",
+        "# TYPE dm_monitor_kiosk_restarts_total counter",
+    ]
+    # tutte le cause, anche a zero: altrimenti increase() perde il primo riavvio
+    lines += [f'dm_monitor_kiosk_restarts_total{{reason="{reason}"}} '
+              f'{state["restarts"].get(reason, 0)}' for reason in REASONS]
+    lines += [
+        "# HELP dm_monitor_kiosk_tab_memory_bytes Memoria (RAM e swap) usata dalla pagina.",
+        "# TYPE dm_monitor_kiosk_tab_memory_bytes gauge",
+        f"dm_monitor_kiosk_tab_memory_bytes {memory_kb * 1024}",
+        "# HELP dm_monitor_kiosk_last_check_timestamp_seconds Ora dell'ultimo controllo.",
+        "# TYPE dm_monitor_kiosk_last_check_timestamp_seconds gauge",
+        f"dm_monitor_kiosk_last_check_timestamp_seconds {int(now)}",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def step(state, status, now, do_restart):
+    """Aggiorna lo stato con l'esito del controllo e riavvia se serve."""
+    state["recent"] = [t for t in state["recent"] if 0 <= now - t < 3600]
+    if status in (None, "starting"):
+        state["failures"] = 0
+        return
+    state["failures"] += 1
+    print(f"Kiosk guasto: {status} ({state['failures']}/{FAILURES_BEFORE_RESTART})", flush=True)
+    if state["failures"] < FAILURES_BEFORE_RESTART:
+        return
+    if len(state["recent"]) >= MAX_RESTARTS_PER_HOUR:
+        print("Troppi riavvii nell'ultima ora: non riavvio", flush=True)
+        return
+    do_restart()
+    state["failures"] = 0
+    state["recent"].append(now)
+    state["restarts"][status] = state["restarts"].get(status, 0) + 1
+    print(f"Kiosk riavviato: {status}", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Controlla il kiosk e lo riavvia se è bloccato")
+    parser.add_argument("--user", default="schermo")
+    parser.add_argument("--state", type=Path, default=Path("/var/lib/dm-monitor-watchdog/state.json"))
+    parser.add_argument("--metrics", type=Path,
+                        default=Path("/var/lib/prometheus/node-exporter/dm_monitor_kiosk.prom"))
+    parser.add_argument("--check", action="store_true",
+                        help="mostra solo la diagnosi, senza riavviare né scrivere file")
+    args = parser.parse_args()
+    uid = pwd.getpwnam(args.user).pw_uid
+
+    status = diagnose(uid)
+    if args.check:
+        print(status or "ok", f"(memoria della pagina: {tab_memory_kb(uid) // 1024} MB)")
+        return 0 if status is None else 1
+
+    now = time.time()
+    state = load_state(args.state)
+    code = 0
+    try:
+        step(state, status, now, lambda: restart(uid))
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"Riavvio fallito, riprovo al prossimo controllo: {error}", file=sys.stderr)
+        code = 1
+    write_atomic(args.state, json.dumps(state) + "\n")
+    if args.metrics.parent.is_dir():  # creata da prometheus-node-exporter
+        write_atomic(args.metrics, metrics(status, state, now, tab_memory_kb(uid)))
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
