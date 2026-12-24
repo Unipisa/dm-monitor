@@ -73,7 +73,10 @@ until ping -c 1 8.8.8.8 >/dev/null 2>&1; do
 done
 
 # Avvia Cage con Firefox in modalità Kiosk
-exec cage -s -- firefox --kiosk https://unipisa.github.io/dm-monitor
+# L'indirizzo cambia a ogni avvio (?v=...): GitHub Pages lascia la pagina in
+# cache per 10 minuti e, riavviando subito dopo una pubblicazione, Firefox
+# ricaricherebbe la versione vecchia.
+exec cage -s -- firefox --kiosk "https://unipisa.github.io/dm-monitor/?v=$(date +%s)"
 
 
 --------------------------------------------------------------------------------

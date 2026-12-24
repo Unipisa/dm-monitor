@@ -13,4 +13,7 @@ export WLR_DRM_NO_MODESET=0
 export WLR_LIBINPUT_NO_DEVICES=0
 
 # Avvia Cage con l'opzione -s per consentire lo switch tra le TTY
-exec cage -s -- firefox --kiosk https://unipisa.github.io/dm-monitor
+# L'indirizzo cambia a ogni avvio (?v=...): GitHub Pages lascia la pagina in
+# cache per 10 minuti e, riavviando subito dopo una pubblicazione, Firefox
+# ricaricherebbe la versione vecchia.
+exec cage -s -- firefox --kiosk "https://unipisa.github.io/dm-monitor/?v=$(date +%s)"
